@@ -1,0 +1,24 @@
+# gitignore for this project
+
+# Standart Ignore
+.vs
+Win32
+Simulations/Win32
+
+# Weird Visual Studio Ignore
+*.user
+*.vcxproj
+AntTweakBar/src/AntTweakBar_2017.vcxproj
+DXUT11/Core/DXUT_DirectXTK_2017.vcxproj
+DXUT11/Optional/DXUTOpt_DirectXTK_2017.vcxproj
+DirectXTK/DirectXTK_Desktop_2017.vcxproj
+Effects11/Effects11_2017.vcxproj
+Simulations/Demo_2017.vcxproj
+SimulationsRunner/SimulationsRunner_2017.vcxproj
+SimulatorTester/SimulatorTester_2017.vcxproj
+
+# Generated User Files
+Simulations/Demo_2017.vcxproj.user
+SimulationsRunner/SimulationsRunner_2017.vcxproj.user
+SimulatorTester/SimulatorTester_2017.vcxproj.user
+SimulationsRunner/Debug/
