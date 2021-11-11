@@ -8,6 +8,25 @@
 #define MIDPOINT 2
 // Do Not Change
 
+using namespace std;
+struct Masspoint {
+	float mass;
+	Vec3 position;
+	Vec3 velocity;
+	bool isFixed;
+	Vec3 accelaration = Vec3(0, 0, 0);
+	Vec3 forces = Vec3(0, 0, 0);
+	Vec3 newPos ;
+};
+struct Spring
+{
+	int m1;
+	int m2;
+	float initialLength;
+	float stiffness;
+	float damping;
+	
+};
 
 class MassSpringSystemSimulator:public Simulator{
 public:
@@ -36,6 +55,9 @@ public:
 	Vec3 getPositionOfMassPoint(int index);
 	Vec3 getVelocityOfMassPoint(int index);
 	void applyExternalForce(Vec3 force);
+	void applyHookesLaw();
+	void doMidpointStep(float timeStep);
+	void clearForces();
 	
 	// Do Not Change
 	void setIntegrator(int integrator) {
@@ -48,11 +70,23 @@ private:
 	float m_fStiffness;
 	float m_fDamping;
 	int m_iIntegrator;
+	int m_iTestCase;
+	
 
 	// UI Attributes
 	Vec3 m_externalForce;
 	Point2D m_mouse;
 	Point2D m_trackmouse;
 	Point2D m_oldtrackmouse;
+
+	//own attributes
+	vector<Spring> springs;
+	vector<Masspoint> masspoints;
+	vector<Vec3> oldPos;
+	vector<Vec3> midpointVel;
+
+	void performDemo1();
+	void doEulerStep(float timeStep);
+	float getLengthOfSpring(Vec3 d);
 };
 #endif
