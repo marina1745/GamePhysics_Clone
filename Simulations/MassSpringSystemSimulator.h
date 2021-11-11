@@ -82,11 +82,11 @@ private:
 	//own attributes
 	vector<Spring> springs;
 	vector<Masspoint> masspoints;
-	vector<Vec3> oldPos;
-	vector<Vec3> midpointVel;
+
 
 	void performDemo1();
 	void doEulerStep(float timeStep);
+	void applyHookesLawOnSingleSpring(Spring& s);
 	float getLengthOfSpring(Vec3 d);
 };
 #endif

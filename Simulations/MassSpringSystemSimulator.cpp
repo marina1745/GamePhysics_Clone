@@ -5,8 +5,7 @@ MassSpringSystemSimulator::MassSpringSystemSimulator()
 {
 	springs.reserve(100);
 	masspoints.reserve(100);
-	oldPos.reserve(100);
-	midpointVel.reserve(100);
+	
 	m_iTestCase = 0;
 	m_externalForce = Vec3(0, 0, 0);
 	m_fDamping = 0;
@@ -128,26 +127,32 @@ void MassSpringSystemSimulator::clearForces()
 }
 void MassSpringSystemSimulator::doMidpointStep(float timeStep)
 {
-	
-	applyHookesLaw();
-	for (Masspoint &m : masspoints)
-		m.accelaration = m.forces / m.mass;
-	
-	
-	for (int i = 0; i < masspoints.size(); i++)
+	Vec3 oldPos1, oldPos2, midpointVel1, midpointVel2;
+	for (Spring& s: springs)
 	{
-		oldPos.push_back(masspoints[i].position);
-		masspoints[i].position += timeStep * 0.5f * masspoints[i].velocity;
-		midpointVel.push_back(masspoints[i].velocity + 0.5f * timeStep * masspoints[i].accelaration);
+		oldPos1 = masspoints[s.m1].position;
+		oldPos2 = masspoints[s.m2].position;
+		clearForces();
+		applyHookesLawOnSingleSpring(s);
+		masspoints[s.m1].accelaration = masspoints[s.m1].forces / masspoints[s.m1].mass;
+		masspoints[s.m2].accelaration = masspoints[s.m2].forces / masspoints[s.m2].mass;
 
-	}
-	clearForces();
-	applyHookesLaw();
-	for (int i = 0; i < masspoints.size(); i++)
-	{
-		masspoints[i].accelaration = masspoints[i].forces / masspoints[i].mass;
-		masspoints[i].position = oldPos[i] + timeStep * midpointVel[i];
-		masspoints[i].velocity +=  timeStep * masspoints[i].accelaration;
+		masspoints[s.m1].position += masspoints[s.m1].velocity * 0.5f * timeStep;
+		masspoints[s.m2].position += masspoints[s.m2].velocity * 0.5f * timeStep;
+
+		midpointVel1 = masspoints[s.m1].velocity+masspoints[s.m1].accelaration * 0.5f * timeStep;
+		midpointVel2 = masspoints[s.m2].velocity + masspoints[s.m2].accelaration * 0.5f * timeStep;
+
+		clearForces();
+		applyHookesLawOnSingleSpring(s);
+		masspoints[s.m1].accelaration = masspoints[s.m1].forces / masspoints[s.m1].mass;
+		masspoints[s.m2].accelaration = masspoints[s.m2].forces / masspoints[s.m2].mass;
+
+		masspoints[s.m1].position = oldPos1 + midpointVel1 * timeStep;
+		masspoints[s.m2].position = oldPos2 + midpointVel2 * timeStep;
+
+		masspoints[s.m1].velocity += masspoints[s.m1].accelaration * timeStep;
+		masspoints[s.m2].velocity += masspoints[s.m2].accelaration * timeStep;
 	}
 }
 void MassSpringSystemSimulator::doEulerStep(float timeStep)
@@ -169,12 +174,16 @@ void MassSpringSystemSimulator::applyHookesLaw()
 {
 	for (Spring &s : springs)
 	{
-		Vec3 d = masspoints[s.m1].position - masspoints[s.m2].position;
-		float length = getLengthOfSpring(d);
-		Vec3 direction = d / length;
-		masspoints[s.m1].forces += -s.stiffness * (length - s.initialLength) * direction;
-		masspoints[s.m2].forces += s.stiffness * (length - s.initialLength) * direction;
+		applyHookesLawOnSingleSpring(s);
 	}
+}
+void MassSpringSystemSimulator::applyHookesLawOnSingleSpring(Spring& s)
+{
+	Vec3 d = masspoints[s.m1].position - masspoints[s.m2].position;
+	float length = getLengthOfSpring(d);
+	Vec3 direction = d / length;
+	masspoints[s.m1].forces += -s.stiffness * (length - s.initialLength) * direction;
+	masspoints[s.m2].forces += s.stiffness * (length - s.initialLength) * direction;
 }
 float MassSpringSystemSimulator::getLengthOfSpring(Vec3 d)
 {
