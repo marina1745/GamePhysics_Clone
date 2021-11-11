@@ -57,7 +57,7 @@ public:
 	void applyExternalForce(Vec3 force);
 	void applyHookesLaw();
 	void doMidpointStep(float timeStep);
-	void clearForces();
+	
 	
 	// Do Not Change
 	void setIntegrator(int integrator) {
@@ -82,11 +82,19 @@ private:
 	//own attributes
 	vector<Spring> springs;
 	vector<Masspoint> masspoints;
+	float m_timeStep=0.005f;
+	float m_Spheresize = 5;
 
 
 	void performDemo1();
 	void doEulerStep(float timeStep);
 	void applyHookesLawOnSingleSpring(Spring& s);
 	float getLengthOfSpring(Vec3 d);
+	void performDemo2();
+	void printTimeStep(float timeStep, int m1, int m2);
+	void drawSprings();
+	void performDemo3();
+	void clearForces();
+	
 };
 #endif

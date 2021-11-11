@@ -22,15 +22,51 @@ const char* MassSpringSystemSimulator::getTestCasesStr() {
 
 void MassSpringSystemSimulator::initUI(DrawingUtilitiesClass* DUC) {
 	this->DUC = DUC;
+	switch (m_iTestCase)
+	{
+	case 0:
+		break;
+	case 1: 
+	case 2:{
+		TwRemoveVar(DUC->g_pTweakBar, "Timestep");
+		m_timeStep = 0.0005f;
+		TwAddVarRW(DUC->g_pTweakBar, "Timestep", TW_TYPE_FLOAT, &m_timeStep, "step=0.0001 min=0.0001");
+		break;
+	}
+	default:break;
+	}
 };
+
 
 void MassSpringSystemSimulator::reset() {
 
 };
 
 void MassSpringSystemSimulator::drawFrame(ID3D11DeviceContext* pd3dImmediateContext) {
-
+	switch (m_iTestCase)
+	{
+	case 0: break;
+	case 1:
+	case 2:  drawSprings(); break;
+	default: break;
+	}
 };
+void MassSpringSystemSimulator::drawSprings() {
+	std::mt19937 eng;
+	std::uniform_real_distribution<float> randCol(0.0f, 1.0f);
+	
+	Vec3 col1 = Vec3(randCol(eng), randCol(eng), randCol(eng));
+	for (int i = 0; i < springs.size(); i++)
+	{
+		DUC->setUpLighting(Vec3(), 0.4 * Vec3(1, 1, 1), 100, 0.6 * col1);
+		DUC->drawSphere(masspoints[springs[i].m1].position, Vec3(m_Spheresize,m_Spheresize,m_Spheresize));
+		DUC->drawSphere(masspoints[springs[i].m2].position, Vec3(m_Spheresize, m_Spheresize, m_Spheresize));
+		DUC->beginLine();
+		Vec3 col2= Vec3(randCol(eng), randCol(eng), randCol(eng));
+		DUC->drawLine(masspoints[springs[i].m1].position, col2, masspoints[springs[i].m2].position, col2);
+		DUC->endLine();
+	}
+}
 
 void MassSpringSystemSimulator::performDemo1()
 {
@@ -39,14 +75,8 @@ void MassSpringSystemSimulator::performDemo1()
 	addSpring(m1, m2, 1);
 	
 	cout << "Euler" << endl;
-	cout << "Before Timestep" << endl;
-	cout << "m1: pos: " << getPositionOfMassPoint(m1) <<", vel: "<<getVelocityOfMassPoint(m1)<<endl;
-	cout << "m2: pos: " << getPositionOfMassPoint(m2) << ", vel: " << getVelocityOfMassPoint(m2) << endl;
 	setIntegrator(EULER);
-	simulateTimestep(0.1f);
-	cout << "After Timestep" << endl;
-	cout << "m1: pos: " << getPositionOfMassPoint(m1) << ", vel: " << getVelocityOfMassPoint(m1) << endl;
-	cout << "m2: pos: " << getPositionOfMassPoint(m2) << ", vel: " << getVelocityOfMassPoint(m2) << endl;
+	printTimeStep(0.1f, m1, m2);
 	
 	masspoints[m1].position = Vec3(0, 0, 0);
 	masspoints[m1].velocity = Vec3(-1, 0, 0);
@@ -57,15 +87,34 @@ void MassSpringSystemSimulator::performDemo1()
 
 	
 	cout << "Midpoint" << endl;
+	setIntegrator(MIDPOINT);
+	printTimeStep(0.1f, m1, m2);
+	
+	
+}
+void MassSpringSystemSimulator::printTimeStep(float timeStep, int m1, int m2) {
 	cout << "Before Timestep" << endl;
 	cout << "m1: pos: " << getPositionOfMassPoint(m1) << ", vel: " << getVelocityOfMassPoint(m1) << endl;
 	cout << "m2: pos: " << getPositionOfMassPoint(m2) << ", vel: " << getVelocityOfMassPoint(m2) << endl;
-	setIntegrator(MIDPOINT);
-	simulateTimestep(0.1f);
+	
+	simulateTimestep(timeStep);
 	cout << "After Timestep" << endl;
 	cout << "m1: pos: " << getPositionOfMassPoint(m1) << ", vel: " << getVelocityOfMassPoint(m1) << endl;
 	cout << "m2: pos: " << getPositionOfMassPoint(m2) << ", vel: " << getVelocityOfMassPoint(m2) << endl;
-	
+}
+void MassSpringSystemSimulator::performDemo2()
+{
+	int m1 = addMassPoint(Vec3(0, 0, 0), Vec3(-1, 0, 0), false);
+	int m2 = addMassPoint(Vec3(0, 2, 0), Vec3(1, 0, 0), false);
+	addSpring(m1, m2, 1);
+	setIntegrator(EULER);
+}
+void MassSpringSystemSimulator::performDemo3()
+{
+	int m1 = addMassPoint(Vec3(0, 0, 0), Vec3(-1, 0, 0), false);
+	int m2 = addMassPoint(Vec3(0, 2, 0), Vec3(1, 0, 0), false);
+	addSpring(m1, m2, 1);
+	setIntegrator(MIDPOINT);
 }
 
 void MassSpringSystemSimulator::notifyCaseChanged(int testCase) {
@@ -74,7 +123,6 @@ void MassSpringSystemSimulator::notifyCaseChanged(int testCase) {
 	{
 	case 0:
 		cout << "Demo 1\n";
-		m_iTestCase = 0;
 		setMass(10);
 		setDampingFactor(0);
 		setStiffness(40);
@@ -86,10 +134,25 @@ void MassSpringSystemSimulator::notifyCaseChanged(int testCase) {
 		break;
 	case 1:
 		cout << "Demo 2\n";
+		setMass(10);
+		setDampingFactor(0);
+		setStiffness(40);
+		m_externalForce = Vec3(0, 0, 0);
+		springs.clear();
+		masspoints.clear();
 		
+		performDemo2();
 		break;
 	case 2:
 		cout << "Demo 3\n";
+		setMass(10);
+		setDampingFactor(0);
+		setStiffness(40);
+		m_externalForce = Vec3(0, 0, 0);
+		springs.clear();
+		masspoints.clear();
+
+		performDemo3();
 		break;
 	case 3:
 		cout << "Demo 4\n";
@@ -106,6 +169,11 @@ void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
 };
 
 void MassSpringSystemSimulator::simulateTimestep(float timeStep) {
+	switch (m_iTestCase) {
+	case 1: timeStep = m_timeStep;
+		break;
+	default: break;
+	}
 
 	switch (m_iIntegrator) {
 	case EULER: doEulerStep(timeStep);
@@ -114,7 +182,6 @@ void MassSpringSystemSimulator::simulateTimestep(float timeStep) {
 	default:
 		break;
 	}
-
 
 	clearForces();
 

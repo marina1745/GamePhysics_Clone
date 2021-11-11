@@ -29,6 +29,7 @@ void TemplateSimulator::initUI(DrawingUtilitiesClass * DUC)
 	case 1:
 		TwAddVarRW(DUC->g_pTweakBar, "Num Spheres", TW_TYPE_INT32, &m_iNumSpheres, "min=1");
 		TwAddVarRW(DUC->g_pTweakBar, "Sphere Size", TW_TYPE_FLOAT, &m_fSphereSize, "min=0.01 step=0.01");
+	
 		break;
 	case 2:break;
 	default:break;
@@ -83,6 +84,7 @@ void TemplateSimulator::externalForcesCalculations(float timeElapsed)
 
 void TemplateSimulator::simulateTimestep(float timeStep)
 {
+	
 	// update current setup for each frame
 	switch (m_iTestCase)
 	{// handling different cases
