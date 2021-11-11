@@ -57,7 +57,7 @@ public:
 	void applyExternalForce(Vec3 force);
 	void applyHookesLaw();
 	void doMidpointStep(float timeStep);
-	
+	void initDemo1To3();
 	
 	// Do Not Change
 	void setIntegrator(int integrator) {
