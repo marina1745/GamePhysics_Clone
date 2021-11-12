@@ -69,6 +69,7 @@ void TemplateSimulator::externalForcesCalculations(float timeElapsed)
 	if (mouseDiff.x != 0 || mouseDiff.y != 0)
 	{
 		Mat4 worldViewInv = Mat4(DUC->g_camera.GetWorldMatrix() * DUC->g_camera.GetViewMatrix());
+		
 		worldViewInv = worldViewInv.inverse();
 		Vec3 inputView = Vec3((float)mouseDiff.x, (float)-mouseDiff.y, 0);
 		Vec3 inputWorld = worldViewInv.transformVectorNormal(inputView);

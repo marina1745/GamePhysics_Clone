@@ -201,6 +201,7 @@ void DrawBoundingBox(ID3D11DeviceContext* pd3dImmediateContext)
     }
 
     g_pPrimitiveBatchPositionColor->End();
+    
 }
 
 // Draw a large, square plane at y=-1 with a checkerboard pattern

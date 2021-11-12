@@ -100,7 +100,7 @@ bool CALLBACK ModifyDeviceSettings( DXUTDeviceSettings* pDeviceSettings, void* p
 //--------------------------------------------------------------------------------------
 HRESULT CALLBACK OnD3D11CreateDevice( ID3D11Device* pd3dDevice, const DXGI_SURFACE_DESC* pBackBufferSurfaceDesc, void* pUserContext )
 {
-	
+
 	HRESULT hr;
     ID3D11DeviceContext* pd3dImmediateContext = DXUTGetD3D11DeviceContext();
 	g_pDUC->init(pd3dDevice,pd3dImmediateContext);
@@ -363,7 +363,7 @@ int main(int argc, char* argv[])
 #endif
 #ifdef MASS_SPRING_SYSTEM
 	g_pSimulator= new MassSpringSystemSimulator();
-
+	((MassSpringSystemSimulator*)g_pSimulator)->setTimeStep(&g_fTimestep);
 #endif
 #ifdef RIGID_BODY_SYSTEM
 	//g_pSimulator= new RigidBodySystemSimulator();

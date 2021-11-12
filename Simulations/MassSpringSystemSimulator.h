@@ -10,7 +10,7 @@
 
 using namespace std;
 struct Masspoint {
-	float mass;
+	
 	Vec3 position;
 	Vec3 velocity;
 	bool isFixed;
@@ -23,7 +23,6 @@ struct Spring
 	int m1;
 	int m2;
 	float initialLength;
-	float stiffness;
 	float damping;
 	
 };
@@ -58,6 +57,7 @@ public:
 	void applyHookesLaw();
 	void doMidpointStep(float timeStep);
 	void initDemo1To3();
+	void  setTimeStep(float * timeStep);
 	
 	// Do Not Change
 	void setIntegrator(int integrator) {
@@ -71,10 +71,11 @@ private:
 	float m_fDamping;
 	int m_iIntegrator;
 	int m_iTestCase;
+	bool m_affectAllPoints =true;
 	
 
 	// UI Attributes
-	Vec3 m_externalForce;
+	vector<Vec3> m_externalForce;
 	Point2D m_mouse;
 	Point2D m_trackmouse;
 	Point2D m_oldtrackmouse;
@@ -82,9 +83,12 @@ private:
 	//own attributes
 	vector<Spring> springs;
 	vector<Masspoint> masspoints;
-	float m_timeStep=0.005f;
-	float m_Spheresize = 5;
-
+	float* m_timeStep;
+	float m_Spheresize = 0.02f;
+	float m_springInitialLength = 0.3f;
+	bool m_useGravity = false;
+	int m_currentIntegrator_Dem4 = 0;
+	Mat4 m_worldViewInv;
 
 	void performDemo1();
 	void doEulerStep(float timeStep);
@@ -94,7 +98,10 @@ private:
 	void printTimeStep(float timeStep, int m1, int m2);
 	void drawSprings();
 	void performDemo3();
+	void performDemo4();
 	void clearForces();
+	void applyToClickedOnObjects(Vec3 camPos, Vec3 ray, Vec3 inputWorld);
+
 	
 };
 #endif
