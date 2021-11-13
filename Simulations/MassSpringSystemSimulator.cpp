@@ -257,7 +257,7 @@ void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
 				//cout << "input " << Vec3((float)m_trackmouse.x, (float)m_trackmouse.y, 0);
 				float h = -(((float)m_trackmouse.y) / height * 2 - 1);
 				float w = (((float)m_trackmouse.x )/ width * 2 - 1);
-				cout << "h " << h << " w " << w <<endl;
+				//cout << "h " << h << " w " << w <<endl;
 				//cout << "pos " << masspoints[0].position << endl;
 				//cout << projInv * Vec3(w, h, -1)<<endl;
 				
@@ -273,12 +273,12 @@ void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
 				//cout << "cam inv" << Mat4(DUC->g_camera.GetViewMatrix()).inverse() * cam << endl;
 				//cout << " ray after invert" << Mat4(DUC->g_camera.GetViewMatrix()).inverse() * ray<<endl;
 				ray = Vec3(ray.x, ray.y, camInv.z + 1) - Vec3(0, 0, camInv.z);
-				cout << "--------------------------------------" << endl;
+				//cout << "--------------------------------------" << endl;
 				
-				cout << "new final ray " << ray << endl;
+				//cout << "new final ray " << ray << endl;
 				Vec3 point = Vec3(0, 0, camInv.z) + ray;
 				//cout << "point " << Mat4(DUC->g_camera.GetViewMatrix()).inverse()*point << endl;
-				cout << " coord cam" << v2F.x << " " << v2F.y << " " << v2F.z << endl;
+				//cout << " coord cam" << v2F.x << " " << v2F.y << " " << v2F.z << endl;
 				//cout << "ray " << ray << "\n\n\n"<<endl;
 				//cout << "point ray" << point - cam << endl;
 				applyToClickedOnObjects(Vec3(0,0,v2F.z),ray, inputWorld);
@@ -329,7 +329,7 @@ void MassSpringSystemSimulator::applyToClickedOnObjects(Vec3 camPos, Vec3 ray,Ve
 	
 		//check if clicked on
 		Vec3 oc = camPos - pos;
-		cout << "oc " << oc << endl;
+		//cout << "oc " << oc << endl;
 		float a = dot(ray, ray);
 		float b = 2.0 * dot(oc, ray);
 		float c = dot(oc, oc) - (m_Spheresize+0.01f) * (m_Spheresize+0.01f);
