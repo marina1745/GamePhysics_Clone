@@ -16,7 +16,7 @@ struct Masspoint {
 	bool isFixed;
 	Vec3 accelaration = Vec3(0, 0, 0);
 	Vec3 forces = Vec3(0, 0, 0);
-	Vec3 newPos ;
+	Vec3 oldPos;
 };
 struct Spring
 {
@@ -72,10 +72,15 @@ private:
 	int m_iIntegrator;
 	int m_iTestCase;
 	bool m_affectAllPoints =true;
+	float m_floorPosition = -1.0f;
+	Vec3 gravity;
+	Mat4 m_worldMat = XMMatrixIdentity();
+
 	
 
 	// UI Attributes
 	vector<Vec3> m_externalForce;
+	vector<Vec3> m_newPos;
 	Point2D m_mouse;
 	Point2D m_trackmouse;
 	Point2D m_oldtrackmouse;
@@ -101,6 +106,7 @@ private:
 	void performDemo4();
 	void clearForces();
 	void applyToClickedOnObjects(Vec3 camPos, Vec3 ray, Vec3 inputWorld);
+	void checkForGround();
 
 	
 };

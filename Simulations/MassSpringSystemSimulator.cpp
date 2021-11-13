@@ -8,10 +8,12 @@ MassSpringSystemSimulator::MassSpringSystemSimulator()
 	
 	m_iTestCase = 0;
 	m_externalForce = vector<Vec3>(27,Vec3(0, 0, 0));
+	m_newPos.reserve(12);
 	m_fDamping = 0;
 	m_fMass = 10;
 	m_fStiffness = 40;
 	m_iIntegrator = EULER;
+	gravity = (0, -10, 0);
 	
 }
 
@@ -133,6 +135,7 @@ void MassSpringSystemSimulator::performDemo3()
 }
 void MassSpringSystemSimulator::initDemo1To3()
 {
+	gravity = Vec3(0, -10, 0);
 	setMass(10);
 	setDampingFactor(0);
 	setStiffness(40);
@@ -145,6 +148,7 @@ void MassSpringSystemSimulator::initDemo1To3()
 }
 void MassSpringSystemSimulator::notifyCaseChanged(int testCase) {
 	m_iTestCase = testCase;
+	Mat4 m_worldMat = XMMatrixIdentity();
 	switch (m_iTestCase)
 	{
 	case 0:
@@ -180,6 +184,7 @@ void MassSpringSystemSimulator::performDemo4()
 	setDampingFactor(0);
 	setStiffness(40);
 	setIntegrator(EULER);
+	gravity = Vec3(0, -10, 0);
 	m_externalForce = vector<Vec3>(27, Vec3(0, 0, 0));
 	springs.clear();
 	masspoints.clear();
@@ -206,13 +211,11 @@ void MassSpringSystemSimulator::performDemo4()
 }
 
 void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
-	
+	m_worldMat = DUC->g_camera.GetWorldMatrix();
 	if (m_iTestCase == 3)
 	{
 		if (m_useGravity)
 		{
-			
-			Vec3 gravity = Vec3(0, -10, 0);
 			m_externalForce = vector<Vec3>(27, gravity);
 			
 		}
@@ -277,7 +280,7 @@ void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
 
 void MassSpringSystemSimulator::applyToClickedOnObjects(Vec3 camPos, Vec3 ray,Vec3 inputWorld )
 {
-	cout << Mat4(DUC->g_camera.GetViewMatrix())<<endl;
+
 	for (Masspoint& m : masspoints)
 	{
 		Vec3 pos = Mat4(DUC->g_camera.GetWorldMatrix()).inverse() * m.position;
@@ -313,7 +316,28 @@ void MassSpringSystemSimulator::simulateTimestep(float timeStep) {
 		break;
 	}
 
+	
+	checkForGround();
 	clearForces();
+
+}
+void MassSpringSystemSimulator::checkForGround()
+{
+	bool reachedGround = false;
+	for (int i = 0; i < masspoints.size(); i++)
+	{
+		Masspoint& m = masspoints[i];
+		
+		if ((m_worldMat.inverse()*m.position).y < m_floorPosition + 0.1f)
+		{
+			m.position = Vec3(m.position.x, m.position.y+0.1f, m.position.z);
+			m.velocity.y = -m.velocity.y*0.9f;
+			reachedGround = true;
+		}
+		
+	}
+	if (reachedGround&&gravity.y>0)
+		gravity.y-=0.5f;
 
 }
 void MassSpringSystemSimulator::clearForces()
@@ -346,18 +370,20 @@ void MassSpringSystemSimulator::doMidpointStep(float timeStep)
 		masspoints[s.m1].accelaration = masspoints[s.m1].forces / m_fMass+m_externalForce[s.m1];
 		masspoints[s.m2].accelaration = masspoints[s.m2].forces / m_fMass+m_externalForce[s.m2];
 
+
 		masspoints[s.m1].position = oldPos1 + midpointVel1 * timeStep;
 		masspoints[s.m2].position = oldPos2 + midpointVel2 * timeStep;
 
 		masspoints[s.m1].velocity += masspoints[s.m1].accelaration * timeStep;
 		masspoints[s.m2].velocity += masspoints[s.m2].accelaration * timeStep;
+
 	}
 }
 void MassSpringSystemSimulator::doEulerStep(float timeStep)
 {
 	for (Masspoint& m : masspoints)
 	{
-		m.newPos = m.position +timeStep * m.velocity;
+		m_newPos.push_back (m.position +timeStep * m.velocity);
 	}
 	applyHookesLaw();
 	for (int i =0; i< masspoints.size();i++)
@@ -365,8 +391,9 @@ void MassSpringSystemSimulator::doEulerStep(float timeStep)
 		Masspoint &m = masspoints[i];
 		m.accelaration = m.forces / m_fMass+m_externalForce[i];
 		m.velocity = m.velocity + timeStep * m.accelaration;
-		m.position = m.newPos;
+		m.position = m_newPos[i];
 	}
+	m_newPos.clear();
 	
 }
 void MassSpringSystemSimulator::applyHookesLaw()
