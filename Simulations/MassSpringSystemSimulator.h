@@ -73,7 +73,7 @@ private:
 	int m_iTestCase;
 	bool m_affectAllPoints =true;
 	float m_floorPosition = -1.0f;
-	Vec3 gravity;
+	Vec3 m_gravity;
 	Mat4 m_worldMat = XMMatrixIdentity();
 
 	

@@ -7,13 +7,13 @@ MassSpringSystemSimulator::MassSpringSystemSimulator()
 	masspoints.reserve(100);
 	
 	m_iTestCase = 0;
-	m_externalForce = vector<Vec3>(27,Vec3(0, 0, 0));
+	m_externalForce.reserve(27);
 	m_newPos.reserve(12);
 	m_fDamping = 0;
 	m_fMass = 10;
 	m_fStiffness = 40;
 	m_iIntegrator = EULER;
-	gravity = (0, -10, 0);
+	m_gravity = (0, -10, 0);
 	
 }
 
@@ -135,11 +135,11 @@ void MassSpringSystemSimulator::performDemo3()
 }
 void MassSpringSystemSimulator::initDemo1To3()
 {
-	gravity = Vec3(0, -10, 0);
+	m_gravity = Vec3(0, -10, 0);
 	setMass(10);
 	setDampingFactor(0);
 	setStiffness(40);
-	m_externalForce = vector<Vec3>(2,Vec3(0, 0, 0));
+	
 	springs.clear();
 	masspoints.clear();
 	int m1 = addMassPoint(Vec3(0, 0, 0), Vec3(-1, 0, 0), false);
@@ -184,8 +184,8 @@ void MassSpringSystemSimulator::performDemo4()
 	setDampingFactor(0);
 	setStiffness(40);
 	setIntegrator(EULER);
-	gravity = Vec3(0, -10, 0);
-	m_externalForce = vector<Vec3>(27, Vec3(0, 0, 0));
+	m_gravity = Vec3(0, -10, 0);
+
 	springs.clear();
 	masspoints.clear();
 	m_springInitialLength = 0.3f;
@@ -216,8 +216,11 @@ void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
 	{
 		if (m_useGravity)
 		{
-			m_externalForce = vector<Vec3>(27, gravity);
+			m_externalForce = vector<Vec3>(27, m_gravity);
 			
+		}
+		else{
+			m_externalForce = vector<Vec3>(27, Vec3(0,0,0));
 		}
 		Point2D mouseDiff;
 		mouseDiff.x = m_trackmouse.x - m_oldtrackmouse.x;
@@ -336,8 +339,8 @@ void MassSpringSystemSimulator::checkForGround()
 		}
 		
 	}
-	if (reachedGround&&gravity.y>0)
-		gravity.y-=0.5f;
+	if (reachedGround&&m_gravity.y>0)
+		m_gravity.y-=0.5f;
 
 }
 void MassSpringSystemSimulator::clearForces()
@@ -451,6 +454,7 @@ void MassSpringSystemSimulator::setDampingFactor(float damping) {
 int MassSpringSystemSimulator::addMassPoint(Vec3 position, Vec3 Velocity, bool isFixed) {
 	Masspoint m = { position,Velocity,isFixed };
 	masspoints.push_back(m);
+	m_externalForce.push_back(Vec3(0, 0, 0));
 	return masspoints.size() - 1;
 };
 
@@ -479,4 +483,11 @@ Vec3 MassSpringSystemSimulator::getVelocityOfMassPoint(int index) {
 void MassSpringSystemSimulator::setTimeStep(float * timeStep)
 {
 	m_timeStep = timeStep;
+}
+
+void MassSpringSystemSimulator::applyExternalForce(Vec3 force)
+{
+	m_externalForce.clear();
+	for (Masspoint& m : masspoints)
+		m_externalForce.push_back(force);
 }
