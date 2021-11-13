@@ -3,11 +3,14 @@
 using namespace std;
 MassSpringSystemSimulator::MassSpringSystemSimulator() 
 {
+	//reserve 100 just to be sure
 	springs.reserve(100);
 	masspoints.reserve(100);
-	
+	//Default: Demo 1
 	m_iTestCase = 0;
+	//Demo 4 has 3*3*3 mass
 	m_externalForce.reserve(27);
+	//needed for Euler calculation
 	m_newPos.reserve(12);
 	m_fDamping = 0;
 	m_fMass = 10;
@@ -46,7 +49,10 @@ void MassSpringSystemSimulator::initUI(DrawingUtilitiesClass* DUC) {
 		TwAddVarRW(DUC->g_pTweakBar, "Integrator", TW_TYPE_SIM, &m_currentIntegrator_Dem4, "");
 		TwAddVarRW(DUC->g_pTweakBar, "Mass", TW_TYPE_FLOAT, &m_fMass, "step=1 min=1");
 		TwAddVarRW(DUC->g_pTweakBar, "Stiffness", TW_TYPE_FLOAT, &m_fStiffness, "step=1 min=1");
+
+		//If activated, moving mouse while clicked will affect all masspoints, otherwise, only the ones below the mouse
 		TwAddVarRW(DUC->g_pTweakBar, "Affect all points on clicking", TW_TYPE_BOOLCPP, &m_affectAllPoints, "");
+		//Optional box so that masspoints dont fall out of predefined borders
 		TwAddVarRW(DUC->g_pTweakBar, "Surround With Walls", TW_TYPE_BOOLCPP, &m_surroundWithWalls, "");
 		break;
 	}
@@ -74,6 +80,8 @@ void MassSpringSystemSimulator::drawFrame(ID3D11DeviceContext* pd3dImmediateCont
 	}
 	
 };
+
+//draws the outer box that masspoints cant escape if active
 void MassSpringSystemSimulator::drawOuterBox()
 {
 	if (m_iTestCase == 3 && m_surroundWithWalls)
@@ -109,6 +117,8 @@ void MassSpringSystemSimulator::drawOuterBox()
 	
 
 }
+
+//draws all currently used springs & its masspoints
 void MassSpringSystemSimulator::drawSprings() {
 	std::mt19937 eng;
 	std::uniform_real_distribution<float> randCol(0.0f, 1.0f);
@@ -184,6 +194,8 @@ void MassSpringSystemSimulator::initDemo1To3()
 	int m2 = addMassPoint(Vec3(0, 2, 0), Vec3(1, 0, 0), false);
 	addSpring(m1, m2, 1);
 }
+
+
 void MassSpringSystemSimulator::notifyCaseChanged(int testCase) {
 	m_iTestCase = testCase;
 	Mat4 m_worldMat = XMMatrixIdentity();
@@ -228,6 +240,8 @@ void MassSpringSystemSimulator::performDemo4()
 	springs.clear();
 	masspoints.clear();
 	m_springInitialLength = 0.3f;
+
+	//3x3x3 cube with masspoints
 	for (float x = -m_springInitialLength; x <= m_springInitialLength; x+=m_springInitialLength)
 	{
 		for (float y = -m_springInitialLength; y <= m_springInitialLength; y += m_springInitialLength)
@@ -255,6 +269,7 @@ void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
 	{
 		if (m_useGravity)
 		{
+			//for all 27 masspoints
 			m_externalForce = vector<Vec3>(27, m_gravity);
 			
 		}
@@ -265,7 +280,7 @@ void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
 		mouseDiff.x = m_trackmouse.x - m_oldtrackmouse.x;
 		mouseDiff.y = m_trackmouse.y - m_oldtrackmouse.y;
 		
-		
+		//copy paste vom Template
 		if (mouseDiff.x != 0 || mouseDiff.y != 0)
 		{
 			Mat4 worldView = Mat4(DUC->g_camera.GetWorldMatrix() * DUC->g_camera.GetViewMatrix());
@@ -275,6 +290,8 @@ void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
 			Vec3 inputWorld = worldViewInv.transformVectorNormal(inputView);
 			
 			
+
+			//Get Camera position
 			XMVECTOR v = DUC->g_camera.GetEyePt();
 			XMFLOAT4 v2F;    //the float where we copy the v2 vector members
 			XMStoreFloat4(&v2F, v);   //the function used to copy
@@ -286,27 +303,34 @@ void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
 				for (Masspoint& m : masspoints)
 					m.position += inputWorld;
 			else {
-				
+				//We do the same calculations as if the camera were at (0,0,-2), which is default, and transform the scene instead
 				Mat4 projInv = Mat4(
 					Mat4(1,0,0,0,0,1,0,0,0,0,1,2,0,0,0,1)*
 					DUC->g_camera.GetProjMatrix()).inverse();
 				int height = DXUTGetWindowHeight();
 				int width = DXUTGetWindowWidth();
 				
+
+				//get NDC of mouse click
 				float h = -(((float)m_trackmouse.y) / height * 2 - 1);
 				float w = (((float)m_trackmouse.x )/ width * 2 - 1);
 				
-				
+				//reverse projection
 				Vec3 ray = projInv * Vec3(w, h, -1);
 			
 				
+
+				//camera position as Vec3, much easier to use
 				Vec3 cam = Vec3(v2F.x, v2F.y, v2F.z);
+
+				//camInv puts the camera back on the z axis, so we know the how close / far the user has scrolled to/from the object (only need z coordinate of the inverse)
 				Vec3 camInv = Mat4(DUC->g_camera.GetViewMatrix()).inverse()* cam;
 				
+
+				//The ray describes the ray from the camera to the clicking point on the view plane that is 1 step on the z axis in front of the camera
 				ray = Vec3(ray.x, ray.y, camInv.z + 1) - Vec3(0, 0, camInv.z);
 				
-				Vec3 point = Vec3(0, 0, camInv.z) + ray;
-				
+				//apply the position change inputWorld to the objects that were clicked on
 				applyToClickedOnObjects(Vec3(0,0,v2F.z),ray, inputWorld);
 				
 			}
@@ -326,22 +350,27 @@ void MassSpringSystemSimulator::applyToClickedOnObjects(Vec3 camPos, Vec3 ray,Ve
 {
 	Mat4 view = Mat4(DUC->g_camera.GetViewMatrix());
 	Vec3 trans, shear, rot, scale;
+
+	//we want to rotate the masspoints according to the actual camera position, since so far we acted as if the camera was at (0,0,-2)
 	view.decompose(trans, scale, rot, shear);
-	Mat4 matrRot, matrShear, matrScale, matrTrans;
+	Mat4 matrRot;
 	matrRot.initRotationXYZ(rot.x, rot.y, rot.z);
-	matrTrans.initTranslation(0, 0, trans.z - 2);
+	
 
 	for (Masspoint& m : masspoints)
 	{
+		//position the masspoints accordingly with respect to the camera
 		Vec3 pos = Mat4(DUC->g_camera.GetWorldMatrix()).inverse() * m.position;
 		
 		pos =matrRot* pos;
 		
+
+		//basic sphere / ray collision detection
 		Vec3 oc = camPos - pos;
 		
 		float a = dot(ray, ray);
 		float b = 2.0 * dot(oc, ray);
-		float c = dot(oc, oc) - (m_Spheresize+0.01f) * (m_Spheresize+0.01f);
+		float c = dot(oc, oc) - (m_Spheresize+0.02f) * (m_Spheresize+0.02f);
 		float disc = b * b - 4 * a * c;
 		if (disc >= 0)
 			m.position += inputWorld;
@@ -371,6 +400,8 @@ void MassSpringSystemSimulator::simulateTimestep(float timeStep) {
 	clearForces();
 
 }
+
+//check whether masspoints collide with walls, and let them bounce back accordingly
 void MassSpringSystemSimulator::checkForWalls()
 {
 	if (m_surroundWithWalls && m_iTestCase==3)
@@ -429,6 +460,7 @@ void MassSpringSystemSimulator::checkForWalls()
 			}
 
 		}
+		//make gravity less strong so the masspoints dont move so quickly
 		if (reachedGround && m_gravity.y > 0)
 			m_gravity.y -= 0.5f;
 	}
@@ -552,6 +584,7 @@ void MassSpringSystemSimulator::setDampingFactor(float damping) {
 int MassSpringSystemSimulator::addMassPoint(Vec3 position, Vec3 Velocity, bool isFixed) {
 	Masspoint m = { position,Velocity,isFixed };
 	masspoints.push_back(m);
+	//reserve an external force slot
 	m_externalForce.push_back(Vec3(0, 0, 0));
 	return masspoints.size() - 1;
 };
