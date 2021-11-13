@@ -402,7 +402,7 @@ void MassSpringSystemSimulator::simulateTimestep(float timeStep) {
 }
 void MassSpringSystemSimulator::checkForWalls()
 {
-	if (m_surroundWithWalls)
+	if (m_surroundWithWalls && m_iTestCase==3)
 	{
 		bool reachedGround = false;
 		for (int i = 0; i < masspoints.size(); i++)
