@@ -184,6 +184,7 @@ void MassSpringSystemSimulator::performDemo4()
 	setDampingFactor(0);
 	setStiffness(40);
 	setIntegrator(EULER);
+	
 	m_gravity = Vec3(0, -10, 0);
 
 	springs.clear();
@@ -249,25 +250,40 @@ void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
 			else {
 				//cout << "x " << m_trackmouse.x << ", y " << m_trackmouse.y << endl;
 				Mat4 projInv = Mat4(
-					 DUC->g_camera.GetViewMatrix() *
+					Mat4(1,0,0,0,0,1,0,0,0,0,1,2,0,0,0,1)*
 					DUC->g_camera.GetProjMatrix()).inverse();
 				int height = DXUTGetWindowHeight();
 				int width = DXUTGetWindowWidth();
 				//cout << "input " << Vec3((float)m_trackmouse.x, (float)m_trackmouse.y, 0);
 				float h = -(((float)m_trackmouse.y) / height * 2 - 1);
 				float w = (((float)m_trackmouse.x )/ width * 2 - 1);
-				//cout << "h " << h << " w " << w <<endl;
+				cout << "h " << h << " w " << w <<endl;
 				//cout << "pos " << masspoints[0].position << endl;
 				//cout << projInv * Vec3(w, h, -1)<<endl;
 				
 				Vec3 ray = projInv * Vec3(w, h, -1);
+			
+				//cout << "ray after proj" << endl;
+				//cout << ray << endl;
+				//ray = Vec3(ray.x, ray.y, 0);
+				//cout << " ray with view" << Mat4(DUC->g_camera.GetViewMatrix()) * ray << endl;
+				Vec3 cam = Vec3(v2F.x, v2F.y, v2F.z);
+				Vec3 camInv = Mat4(DUC->g_camera.GetViewMatrix()).inverse()* cam;
+				//cout << " coord cam" << v2F.x << " " << v2F.y << " " << v2F.z << endl;
+				//cout << "cam inv" << Mat4(DUC->g_camera.GetViewMatrix()).inverse() * cam << endl;
+				//cout << " ray after invert" << Mat4(DUC->g_camera.GetViewMatrix()).inverse() * ray<<endl;
+				ray = Vec3(ray.x, ray.y, camInv.z + 1) - Vec3(0, 0, camInv.z);
+				cout << "--------------------------------------" << endl;
 				
-				ray = Vec3(ray.x, ray.y, v2F.z+1)-Vec3(0,0,v2F.z);
-				//cout << "--------------------------------------" << endl;
-				//cout << "z coord cam" << v2F.z << endl;
+				cout << "new final ray " << ray << endl;
+				Vec3 point = Vec3(0, 0, camInv.z) + ray;
+				//cout << "point " << Mat4(DUC->g_camera.GetViewMatrix()).inverse()*point << endl;
+				cout << " coord cam" << v2F.x << " " << v2F.y << " " << v2F.z << endl;
 				//cout << "ray " << ray << "\n\n\n"<<endl;
-				applyToClickedOnObjects(Vec3(0, 0, v2F.z), ray, inputWorld);
-				
+				//cout << "point ray" << point - cam << endl;
+				applyToClickedOnObjects(Vec3(0,0,v2F.z),ray, inputWorld);
+				//cout << "view matrix" << Mat4(DUC->g_camera.GetViewMatrix()) << endl;
+				//cout << "world matrix" << Mat4(DUC->g_camera.GetWorldMatrix()) << endl;
 			}
 			
 		}
@@ -283,18 +299,40 @@ void MassSpringSystemSimulator::externalForcesCalculations(float timeElapsed) {
 
 void MassSpringSystemSimulator::applyToClickedOnObjects(Vec3 camPos, Vec3 ray,Vec3 inputWorld )
 {
+	Mat4 view = Mat4(DUC->g_camera.GetViewMatrix());
+	Vec3 trans, shear, rot, scale;
+	view.decompose(trans, scale, rot, shear);
+	Mat4 matrRot, matrShear, matrScale, matrTrans;
+	matrRot.initRotationXYZ(rot.x, rot.y, rot.z);
+	matrTrans.initTranslation(0, 0, trans.z - 2);
 
 	for (Masspoint& m : masspoints)
 	{
 		Vec3 pos = Mat4(DUC->g_camera.GetWorldMatrix()).inverse() * m.position;
-	
+		
+		//cout << " view" << endl;
+		//cout << view << endl;
+		//cout << " special view" << endl;
+		
+		//cout << "trans " << trans << endl;
+		//cout << "shear " << shear << endl;
+		//cout << "rot " << rot << endl;
+		//cout << "scale " << scale << endl;
+		//cout <<view <<endl;
+		
+		//cout << "ray " << ray << endl;
+		//cout << "pos before " << m.position << endl;
+		pos =matrRot* pos;
+		//cout << "pos " << pos << endl;
+		
 		
 	
 		//check if clicked on
 		Vec3 oc = camPos - pos;
+		cout << "oc " << oc << endl;
 		float a = dot(ray, ray);
 		float b = 2.0 * dot(oc, ray);
-		float c = dot(oc, oc) - m_Spheresize * m_Spheresize;
+		float c = dot(oc, oc) - (m_Spheresize+0.01f) * (m_Spheresize+0.01f);
 		float disc = b * b - 4 * a * c;
 		if (disc >= 0)
 			m.position += inputWorld;
