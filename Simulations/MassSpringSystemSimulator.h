@@ -72,7 +72,7 @@ private:
 	int m_iIntegrator;
 	int m_iTestCase;
 	bool m_affectAllPoints =true;
-	float m_floorPosition = -1.0f;
+	float m_wallDistanceFromZero = 0.5f;
 	Vec3 m_gravity;
 	Mat4 m_worldMat = XMMatrixIdentity();
 
@@ -94,6 +94,7 @@ private:
 	bool m_useGravity = false;
 	int m_currentIntegrator_Dem4 = 0;
 	Mat4 m_worldViewInv;
+	bool m_surroundWithWalls = false;
 
 	void performDemo1();
 	void doEulerStep(float timeStep);
@@ -106,7 +107,10 @@ private:
 	void performDemo4();
 	void clearForces();
 	void applyToClickedOnObjects(Vec3 camPos, Vec3 ray, Vec3 inputWorld);
-	void checkForGround();
+	void checkForWalls();
+	void drawOuterBox();
+	Vec3 calcReflectionVector(Vec3 d, Vec3 n);
+
 
 	
 };

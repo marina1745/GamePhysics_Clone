@@ -47,6 +47,7 @@ void MassSpringSystemSimulator::initUI(DrawingUtilitiesClass* DUC) {
 		TwAddVarRW(DUC->g_pTweakBar, "Mass", TW_TYPE_FLOAT, &m_fMass, "step=1 min=1");
 		TwAddVarRW(DUC->g_pTweakBar, "Stiffness", TW_TYPE_FLOAT, &m_fStiffness, "step=1 min=1");
 		TwAddVarRW(DUC->g_pTweakBar, "Affect all points on clicking", TW_TYPE_BOOLCPP, &m_affectAllPoints, "");
+		TwAddVarRW(DUC->g_pTweakBar, "Surround With Walls", TW_TYPE_BOOLCPP, &m_surroundWithWalls, "");
 		break;
 	}
 	default:break;
@@ -67,11 +68,47 @@ void MassSpringSystemSimulator::drawFrame(ID3D11DeviceContext* pd3dImmediateCont
 	{
 	case 0: break;
 	case 1:
-	case 2:  
-	case 3: drawSprings(); break;
+	case 2:   drawSprings(); break;
+	case 3: drawSprings(); drawOuterBox(); break;
 	default: break;
 	}
+	
 };
+void MassSpringSystemSimulator::drawOuterBox()
+{
+	if (m_iTestCase == 3 && m_surroundWithWalls)
+	{
+		Mat4 world = DUC->g_camera.GetWorldMatrix();
+		DUC->setUpLighting(Vec3(), 0.4 * Vec3(1, 1, 1), 100, 0.6 * Vec3(1, 1, 1));
+
+		//left
+		Mat4 scale, trans;
+		scale.initScaling(0.005f, 1, 1);
+		trans.initTranslation(-0.5f, 0, 0);
+		DUC->drawRigidBody(scale * trans * world);
+
+		//right
+		trans.initTranslation(0.5f, 0, 0);
+		DUC->drawRigidBody(scale * trans * world);
+
+		//top
+		scale.initScaling(1, 0.005f, 1);
+		trans.initTranslation(0,0.5f, 0);
+		DUC->drawRigidBody(scale * trans * world);
+
+		//bottom
+		trans.initTranslation(0, -0.5f, 0);
+		DUC->drawRigidBody(scale * trans * world);
+
+		//back
+		scale.initScaling(1, 1, 0.005f);
+		trans.initTranslation(0, 0,0.5f);
+		DUC->drawRigidBody(scale * trans * world);
+
+	}
+	
+
+}
 void MassSpringSystemSimulator::drawSprings() {
 	std::mt19937 eng;
 	std::uniform_real_distribution<float> randCol(0.0f, 1.0f);
@@ -86,6 +123,7 @@ void MassSpringSystemSimulator::drawSprings() {
 		Vec3 col2= Vec3(randCol(eng), randCol(eng), randCol(eng));
 		DUC->drawLine(masspoints[springs[i].m1].position, col2, masspoints[springs[i].m2].position, col2);
 		DUC->endLine();
+	
 	}
 	
 	
@@ -358,29 +396,80 @@ void MassSpringSystemSimulator::simulateTimestep(float timeStep) {
 	}
 
 	
-	checkForGround();
+	checkForWalls();
 	clearForces();
 
 }
-void MassSpringSystemSimulator::checkForGround()
+void MassSpringSystemSimulator::checkForWalls()
 {
-	bool reachedGround = false;
-	for (int i = 0; i < masspoints.size(); i++)
+	if (m_surroundWithWalls)
 	{
-		Masspoint& m = masspoints[i];
-		
-		if ((m_worldMat.inverse()*m.position).y < m_floorPosition + 0.1f)
-		{
-			m.position = Vec3(m.position.x, m.position.y+0.1f, m.position.z);
-			m.velocity.y = -m.velocity.y*0.9f;
-			reachedGround = true;
+		bool reachedGround = false;
+		for (int i = 0; i < masspoints.size(); i++)
+		{ 
+			Masspoint& m = masspoints[i];
+			//bottom
+			if (m.position.y < -m_wallDistanceFromZero + 0.05f)
+			{
+				m.position = Vec3(m.position.x, m.position.y + 0.05f, m.position.z);
+				m.velocity = calcReflectionVector(m.velocity, Vec3(0,1,0));
+				m.velocity.y *= 0.8f;
+				reachedGround = true;
+			}
+
+			//top
+			if (m.position.y > m_wallDistanceFromZero -0.05f)
+			{
+				m.position = Vec3(m.position.x, m.position.y - 0.05f, m.position.z);
+				m.velocity = calcReflectionVector(m.velocity, Vec3(0, -1, 0));
+				m.velocity.y *= 0.8f;
+			}
+			//left
+			if (m.position.x < -m_wallDistanceFromZero + 0.05f)
+			{
+				m.position = Vec3(m.position.x+0.05f, m.position.y, m.position.z);
+				m.velocity = calcReflectionVector(m.velocity, Vec3(1,0, 0));
+				m.velocity.x *= 0.8f;
+			}
+
+			//right
+			if (m.position.x > m_wallDistanceFromZero - 0.05f)
+			{
+				m.position = Vec3(m.position.x - 0.05f, m.position.y, m.position.z);
+				m.velocity = calcReflectionVector(m.velocity, Vec3(-1, 0, 0));
+				m.velocity.x *= 0.8f;
+			}
+
+			//back
+			
+			if (m.position.z < -m_wallDistanceFromZero + 0.05f)
+			{
+				m.position = Vec3(m.position.x , m.position.y, m.position.z+0.05f);
+				m.velocity = calcReflectionVector(m.velocity, Vec3(0,0,1));
+				m.velocity.z *= 0.8f;
+			}
+
+			//front
+			if (m.position.z > m_wallDistanceFromZero - 0.05f)
+			{
+				m.position = Vec3(m.position.x, m.position.y, m.position.z - 0.05f);
+				m.velocity = calcReflectionVector(m.velocity, Vec3(0, 0, -1));
+				m.velocity.z *= 0.8f;
+			}
+
 		}
-		
+		if (reachedGround && m_gravity.y > 0)
+			m_gravity.y -= 0.5f;
 	}
-	if (reachedGround&&m_gravity.y>0)
-		m_gravity.y-=0.5f;
+	
 
 }
+Vec3 MassSpringSystemSimulator::calcReflectionVector(Vec3 d, Vec3 n)
+{
+	return d - 2 * (dot(d, n) * n);
+}
+
+
 void MassSpringSystemSimulator::clearForces()
 {
 	for (Masspoint& m : masspoints)
