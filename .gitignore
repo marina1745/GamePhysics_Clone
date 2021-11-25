@@ -1,0 +1,12 @@
+*.vs
+x64/*
+Win32/Debug*
+SimulatorTester/x64*
+SimulatorTester/Win32*
+Simulations/Win32*
+Simulations/x64*
+SimulationsRunner/x64*
+SimulationsRunner/Debug*
+SimulationsRunner/SimulationsRunner_2017.vcxproj.user
+SimulatorTester/SimulatorTester_2017.vcxproj.user
+Simulations/Demo_2017.vcxproj.user

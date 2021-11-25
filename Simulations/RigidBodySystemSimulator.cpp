@@ -1,0 +1,157 @@
+#include "RigidBodySystemSimulator.h"
+
+RigidBodySystemSimulator::RigidBodySystemSimulator() {
+	m_iTestCase = 0;
+	reset();
+
+}
+
+// Functions
+const char* RigidBodySystemSimulator::getTestCasesStr()
+{
+	return "Demo 1,Demo 2,Demo 3,Demo 4";
+}
+void RigidBodySystemSimulator::initUI(DrawingUtilitiesClass* DUC) {
+
+}
+void RigidBodySystemSimulator::reset() {
+	m_mouse.x = m_mouse.y = 0;
+	m_trackmouse.x = m_trackmouse.y = 0;
+	m_oldtrackmouse.x = m_oldtrackmouse.y = 0;
+
+}
+void RigidBodySystemSimulator::drawFrame(ID3D11DeviceContext* pd3dImmediateContext) {
+
+}
+
+void RigidBodySystemSimulator::calcInertia(RigidBody& rb)
+{
+	Mat4 result(0);
+	/*
+	* 
+	* https://en.wikipedia.org/wiki/List_of_moments_of_inertia
+	* I_h= 1/12 * m * (w^2 + d^2)
+	* I_w= 1/12 * m * (h^2 + d^2)
+	* I_d= 1/12 * m * (w^2 + h^2)
+	*/
+	
+	result.value[0][0] = 1.0f / 12.0f * rb.mass * (rb.size.y*rb.size.y+rb.size.z*rb.size.z);
+	result.value[1][1] = 1.0f / 12.0f * rb.mass * (rb.size.x * rb.size.x + rb.size.z * rb.size.z);
+	result.value[2][2] = 1.0f / 12.0f * rb.mass * (rb.size.y * rb.size.y + rb.size.x * rb.size.x);
+	result.value[3][3] = 1.0f;
+	// Speichere Inverses
+	rb.inertia = result;
+}
+void RigidBodySystemSimulator::notifyCaseChanged(int testCase) {
+	clear();
+	m_iTestCase = testCase;
+	switch (testCase)
+	{
+	case 0: 
+		cout << "Demo 1 " << endl;
+		performDemo1();
+		break;
+	default: cout << "Error: Invalid Test Case" << endl;
+		break;
+	}
+
+
+	for (RigidBody& rb : boxes)
+	{
+		rb.currentForce = Vec3(0.0f);
+		rb.torque = Vec3(0.0f);
+	}
+}
+void RigidBodySystemSimulator :: performDemo1() {
+	
+	addRigidBody( Vec3(0,0,0),Vec3(1, 0.6f, 0.5f),2 );
+	setOrientationOf(0, Quat(Vec3(0.0f, 0.0f, 1.0f), (float)(M_PI) * 0.5f));
+	applyForceOnBody(0, Vec3(0.3f, 0.5f, 0.25f), Vec3(1.0f, 1.0f, 0.0f));
+	
+	simulateTimestep(2);
+	
+	cout << "-----------------Results after performing Demo 1:--------------------- " << endl;
+	cout << "Linear Velocity: " << boxes[0].linVel << endl;
+	cout << "Angular Velocity: " << boxes[0].angVel << endl;
+	cout << "Position of Point (0.3,0.5,0.25): " << boxes[0].linVel + cross(boxes[0].angVel, Vec3(0.3, 0.5, 0.25)) << endl;
+
+}
+
+void RigidBodySystemSimulator::clear() {
+	boxes.clear();
+}
+void RigidBodySystemSimulator::externalForcesCalculations(float timeElapsed) {
+
+}
+void RigidBodySystemSimulator::simulateTimestep(float timeStep) {
+	
+	for (RigidBody& rb: boxes)
+	{
+		rb.center += timeStep * rb.linVel;
+		rb.linVel += timeStep * rb.currentForce / rb.mass;
+		Quat oldRot = rb.currentOrientation.unit();
+		Vec3 angVel = rb.angVel;
+
+		Quat newRot = oldRot +  (Quat(angVel.x, angVel.y, angVel.z, 0.0f) * oldRot)*(timeStep / 2.0f);
+
+		Mat4 newRotMat = newRot.unit().getRotMat();
+		newRotMat.transpose();
+		rb.currentOrientation= Quat(newRotMat);
+		rb.angularMomentum+= timeStep * rb.torque;
+
+	
+		Mat4 rotT = rb.currentOrientation.getRotMat();
+		rotT.transpose();
+		Mat4 inert = rotT * rb.inertia.inverse() * rb.currentOrientation.getRotMat();
+
+		rb.angVel = inert * rb.angularMomentum;
+
+	}
+}
+void RigidBodySystemSimulator::onClick(int x, int y)
+{
+	m_trackmouse.x = x;
+	m_trackmouse.y = y;
+}
+void RigidBodySystemSimulator::onMouse(int x, int y)
+{
+	m_oldtrackmouse.x = x;
+	m_oldtrackmouse.y = y;
+	m_trackmouse.x = x;
+	m_trackmouse.y = y;
+}
+
+// ExtraFunctions
+int RigidBodySystemSimulator::getNumberOfRigidBodies() {
+	return boxes.size();
+}
+Vec3 RigidBodySystemSimulator::getPositionOfRigidBody(int i) {
+	return boxes[i].center;
+}
+Vec3 RigidBodySystemSimulator::getLinearVelocityOfRigidBody(int i) {
+	return boxes[i].linVel;
+}
+Vec3 RigidBodySystemSimulator::getAngularVelocityOfRigidBody(int i) {
+	return boxes[i].angVel;
+}
+void RigidBodySystemSimulator::applyForceOnBody(int i, Vec3 loc, Vec3 force) {
+	 RigidBody &rb=boxes[i];	
+	
+
+	rb.torque += cross(loc - rb.center, force);
+	rb.currentForce+= force;
+
+}
+void RigidBodySystemSimulator::addRigidBody(Vec3 position, Vec3 size, int mass) {
+	boxes.push_back(RigidBody{ position,size,mass });
+	calcInertia(boxes[boxes.size() - 1]);
+}
+void RigidBodySystemSimulator::setOrientationOf(int i, Quat orientation)
+{
+	boxes[i].currentOrientation = orientation.unit();
+}
+// I assume linear velocity???
+void RigidBodySystemSimulator::setVelocityOf(int i, Vec3 velocity)
+{
+	boxes[i].linVel = velocity;
+}
