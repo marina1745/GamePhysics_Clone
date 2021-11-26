@@ -2,6 +2,7 @@
 
 RigidBodySystemSimulator::RigidBodySystemSimulator() {
 	m_iTestCase = 0;
+	m_timeFactor = 1;
 	reset();
 
 }
@@ -16,6 +17,7 @@ void RigidBodySystemSimulator::initUI(DrawingUtilitiesClass* DUC) {
 	switch (m_iTestCase)
 	{
 	case 1:
+		TwAddVarRW(DUC->g_pTweakBar, "Time / Spinning Factor", TW_TYPE_FLOAT, &m_timeFactor, "min=0.5 step=0.1");
 	case 2:
 	case 3:
 		
@@ -28,6 +30,8 @@ void RigidBodySystemSimulator::reset() {
 	m_mouse.x = m_mouse.y = 0;
 	m_trackmouse.x = m_trackmouse.y = 0;
 	m_oldtrackmouse.x = m_oldtrackmouse.y = 0;
+	
+	clear();
 
 }
 void RigidBodySystemSimulator::drawFrame(ID3D11DeviceContext* pd3dImmediateContext) {
@@ -42,9 +46,9 @@ void RigidBodySystemSimulator::drawFrame(ID3D11DeviceContext* pd3dImmediateConte
 		for (RigidBody& rb : boxes)
 		{
 
-
+			
 			scale.initScaling(rb.size.x, rb.size.y, rb.size.z);
-			rotation.initRotationXYZ(rb.currentOrientation.x, rb.currentOrientation.y, rb.currentOrientation.z);
+			rotation = rb.currentOrientation.getRotMat();
 			translation.initTranslation(rb.center.x, rb.center.y, rb.center.z);
 			Mat4 objWorld = scale * rotation * translation * DUC->g_camera.GetWorldMatrix();
 			DUC->drawRigidBody(objWorld);
@@ -92,24 +96,23 @@ void RigidBodySystemSimulator::notifyCaseChanged(int testCase) {
 	}
 
 
-	for (RigidBody& rb : boxes)
-	{
-		rb.currentForce = Vec3(0.0f);
-		rb.torque = Vec3(0.0f);
-	}
+	
 }
 void RigidBodySystemSimulator::performDemo2() {
 	addRigidBody(Vec3(0, 0, 0), Vec3(1, 0.6f, 0.5f), 2);
 	setOrientationOf(0, Quat(Vec3(0.0f, 0.0f, 1.0f), (float)(M_PI) * 0.5f));
 	applyForceOnBody(0, Vec3(0.3f, 0.5f, 0.25f), Vec3(1.0f, 1.0f, 0.0f));
+	
+	
 }
 void RigidBodySystemSimulator :: performDemo1() {
 	
 	addRigidBody( Vec3(0,0,0),Vec3(1, 0.6f, 0.5f),2 );
 	setOrientationOf(0, Quat(Vec3(0.0f, 0.0f, 1.0f), (float)(M_PI) * 0.5f));
 	applyForceOnBody(0, Vec3(0.3f, 0.5f, 0.25f), Vec3(1.0f, 1.0f, 0.0f));
+	m_timeFactor = 1;
 	
-	simulateTimestep(2);
+
 	
 	cout << "-----------------Results after performing Demo 1:--------------------- " << endl;
 	cout << "Linear Velocity: " << boxes[0].linVel << endl;
@@ -124,6 +127,38 @@ void RigidBodySystemSimulator::clear() {
 	boxes.clear();
 }
 void RigidBodySystemSimulator::externalForcesCalculations(float timeElapsed) {
+	//external Forces == Interaction stuff
+
+	if (m_iTestCase == 1 || m_iTestCase == 3)
+	{
+		Point2D mouseDiff;
+		mouseDiff.x = m_trackmouse.x - m_oldtrackmouse.x;
+		mouseDiff.y = m_trackmouse.y - m_oldtrackmouse.y;
+		if (mouseDiff.x != 0 || mouseDiff.y != 0)
+		{
+
+			Mat4 worldViewInv = Mat4(DUC->g_camera.GetWorldMatrix() * DUC->g_camera.GetViewMatrix());
+			worldViewInv = worldViewInv.inverse();
+			Vec3 inputView = Vec3((float)mouseDiff.x, (float)-mouseDiff.y, 0);
+			Vec3 inputWorld = worldViewInv.transformVectorNormal(inputView);
+			// find a proper scale!
+			float inputScale = 0.001f;
+			inputWorld = inputWorld * inputScale;
+
+			for (int i =0; i< boxes.size(); i++)
+			{
+				RigidBody& rb = boxes[i];
+				float x = rand() % 2 > 0 ? rb.size.x : -rb.size.x;
+				float y = rand() % 2 > 0 ? rb.size.y : -rb.size.y;
+				float z = rand() % 2 > 0 ? rb.size.z : -rb.size.z;
+				
+				Vec3 chosenPoint = Vec3(x,y,z);
+				
+				applyForceOnBody(i, rb.center + chosenPoint, inputWorld / (1.0f*rb.mass));
+			}
+		}
+		
+	}
 
 }
 void RigidBodySystemSimulator::simulateTimestep(float timeStep) {
@@ -140,7 +175,7 @@ void RigidBodySystemSimulator::simulateTimestep(float timeStep) {
 		Mat4 newRotMat = newRot.unit().getRotMat();
 		newRotMat.transpose();
 		rb.currentOrientation= Quat(newRotMat);
-		rb.angularMomentum+= timeStep * rb.torque;
+		rb.angularMomentum+= timeStep * rb.torque *m_timeFactor;
 
 	
 		Mat4 rotT = rb.currentOrientation.getRotMat();
@@ -148,7 +183,13 @@ void RigidBodySystemSimulator::simulateTimestep(float timeStep) {
 		Mat4 inert = rotT * rb.inertia.inverse() * rb.currentOrientation.getRotMat();
 
 		rb.angVel = inert * rb.angularMomentum;
+		
+	}
 
+	for (RigidBody& rb : boxes)
+	{
+		rb.currentForce = Vec3(0.0f);
+		rb.torque = Vec3(0.0f);
 	}
 }
 void RigidBodySystemSimulator::onClick(int x, int y)

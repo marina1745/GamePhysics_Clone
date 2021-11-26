@@ -66,6 +66,9 @@ private:
 
 	void calcInertia(RigidBody& rb);
 
+	float m_timeFactor;
+
+
 	// Attributes
 	// add your RigidBodySystem data members, for e.g.,
 	// RigidBodySystem * m_pRigidBodySystem; 
