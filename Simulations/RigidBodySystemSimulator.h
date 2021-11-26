@@ -20,6 +20,9 @@ struct RigidBody {
 	Mat4 inertia;
 	Vec3 currentForce = Vec3(0, 0, 0);
 	Vec3 angularMomentum = Vec3(0, 0, 0);
+
+	bool isFixed = false;
+	bool isVisible = true;
 };
 
 class RigidBodySystemSimulator:public Simulator{
@@ -64,6 +67,7 @@ private:
 	void performDemo1();
 	void performDemo2();
 	void performDemo3();
+	void performDemo4();
 	std::vector<RigidBody> boxes;
 	void calculateImpulse(RigidBody& a, RigidBody& n, Vec3 normal, Vec3 collisionPoint);
 
@@ -72,7 +76,7 @@ private:
 	float m_timeFactor;
 	float m_c=0.5f;
 	bool m_checkForCollisions = false;
-
+	int m_currentlySelected=0;
 
 	// Attributes
 	// add your RigidBodySystem data members, for e.g.,

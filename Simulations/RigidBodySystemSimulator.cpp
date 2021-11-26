@@ -20,9 +20,12 @@ void RigidBodySystemSimulator::initUI(DrawingUtilitiesClass* DUC) {
 		TwAddVarRW(DUC->g_pTweakBar, "Time / Spinning Factor", TW_TYPE_FLOAT, &m_timeFactor, "min=0.5 step=0.1");
 		break;
 	case 2:
+		TwAddVarRW(DUC->g_pTweakBar, "Time / Spinning Factor", TW_TYPE_FLOAT, &m_timeFactor, "min=0.5 step=0.1");
+		TwAddVarRW(DUC->g_pTweakBar, "Collision Cofficient", TW_TYPE_FLOAT, &m_c, "min=0 max=1 step=0.1");
 	case 3:
 		TwAddVarRW(DUC->g_pTweakBar, "Time / Spinning Factor", TW_TYPE_FLOAT, &m_timeFactor, "min=0.5 step=0.1");
-		TwAddVarRW(DUC->g_pTweakBar, "Collision Cofficient", TW_TYPE_FLOAT, &m_c, "min=0 max=1 step=0.1");	
+		TwAddVarRW(DUC->g_pTweakBar, "Collision Cofficient", TW_TYPE_FLOAT, &m_c, "min=0 max=1 step=0.1");
+		TwAddVarRW(DUC->g_pTweakBar, "Currently Selected Box", TW_TYPE_INT32, &m_currentlySelected, "min=0 max=3 step=1");
 	default:
 		break;
 	}
@@ -42,17 +45,29 @@ void RigidBodySystemSimulator::drawFrame(ID3D11DeviceContext* pd3dImmediateConte
 	case 1:
 	case 2:
 	case 3: {
-		DUC->setUpLighting(Vec3(0, 0, 0), 0.4 * Vec3(1, 1, 1), 2000.0, Vec3(0.5, 0.5, 0.5));
+		
 		Mat4 scale, rotation, translation;
-
-		for (RigidBody& rb : boxes)
+		Vec3 col2 = Vec3(0.3f, 0.8f, 0.6f);
+		Vec3 col3 = Vec3(0.9f, 0.3f, 0.3f);
+		Vec3 col1 = Vec3(1, 1, 1);
+		DUC->setUpLighting(Vec3(0, 0, 0), 0.4 * Vec3(1, 1, 1), 2000.0, col1);
+;		for (int i =0; i< boxes.size();i++)
 		{
-			
-			scale.initScaling(rb.size.x, rb.size.y, rb.size.z);
-			rotation = rb.currentOrientation.getRotMat();
-			translation.initTranslation(rb.center.x, rb.center.y, rb.center.z);
-			Mat4 objWorld = scale * rotation * translation * DUC->g_camera.GetWorldMatrix();
-			DUC->drawRigidBody(objWorld);
+			RigidBody& rb = boxes[i];
+			if (rb.isVisible)
+			{
+				if(rb.isFixed)
+					DUC->setUpLighting(Vec3(0, 0, 0), 0.4 * Vec3(1, 1, 1), 2000.0, col1);
+				else if(m_iTestCase==3 &&i == m_currentlySelected)
+					DUC->setUpLighting(Vec3(0, 0, 0), 0.4 * Vec3(1, 1, 1), 2000.0, col3);
+				else
+					DUC->setUpLighting(Vec3(0, 0, 0), 0.4 * Vec3(1, 1, 1), 2000.0, col2);
+				scale.initScaling(rb.size.x, rb.size.y, rb.size.z);
+				rotation = rb.currentOrientation.getRotMat();
+				translation.initTranslation(rb.center.x, rb.center.y, rb.center.z);
+				Mat4 objWorld = scale * rotation * translation * DUC->g_camera.GetWorldMatrix();
+				DUC->drawRigidBody(objWorld);
+			}
 		}
 		break;
 	}
@@ -96,12 +111,54 @@ void RigidBodySystemSimulator::notifyCaseChanged(int testCase) {
 		cout << "Demo 3" << endl;
 		performDemo3();
 		break;
+	case 3:
+		cout << "Demo 4" << endl;
+		performDemo4();
+		break;
 	default: cout << "Error: Invalid Test Case" << endl;
 		break;
 	}
 
 
 	
+}
+
+void RigidBodySystemSimulator::performDemo4()
+{
+
+	addRigidBody(Vec3(-0.5, 0.5, 0), Vec3(0.5, 0.5, 0.5), 1);
+	addRigidBody(Vec3(0.5, 0.5, 0), Vec3(0.5, 0.5, 0.5), 1);
+	addRigidBody(Vec3(0.5, -0.5, 0), Vec3(0.5, 0.5, 0.5), 1);
+	addRigidBody(Vec3(-0.5, -0.5, 0), Vec3(0.5, 0.5, 0.5), 1);
+
+	//walls
+	//behind
+	addRigidBody(Vec3(0, 0, -1), Vec3( 2, 0.001f, 2), 1);
+	boxes[boxes.size() - 1].isFixed = true;
+	boxes[boxes.size() - 1].isVisible = false;
+	//front
+	addRigidBody(Vec3(0, 0,1), Vec3(2, 0.001f, 2), 1);
+	boxes[boxes.size() - 1].isFixed = true;
+	
+	//bottom
+	addRigidBody(Vec3(0, -1, 0), Vec3(0.001f, 2, 2), 1);
+	boxes[boxes.size() - 1].isFixed = true;
+	//top
+	addRigidBody(Vec3(0, 1,0), Vec3(0.001f, 2, 2), 1);
+	boxes[boxes.size() - 1].isFixed = true;
+
+	//left
+	addRigidBody(Vec3(-1,0 , 0), Vec3( 2, 2, 0.001f), 1);
+	boxes[boxes.size() - 1].isFixed = true;
+	//right
+	addRigidBody(Vec3(1,0, 0), Vec3( 2, 2, 0.001f), 1);
+	boxes[boxes.size() - 1].isFixed = true;
+
+
+	
+	
+
+
 }
 void RigidBodySystemSimulator::performDemo3()
 {
@@ -165,14 +222,18 @@ void RigidBodySystemSimulator::externalForcesCalculations(float timeElapsed) {
 
 			for (int i =0; i< boxes.size(); i++)
 			{
-				RigidBody& rb = boxes[i];
-				float x = rand() % 2 > 0 ? rb.size.x : -rb.size.x;
-				float y = rand() % 2 > 0 ? rb.size.y : -rb.size.y;
-				float z = rand() % 2 > 0 ? rb.size.z : -rb.size.z;
+				if (m_iTestCase != 3|| i == m_currentlySelected)
+				{
+					RigidBody& rb = boxes[i];
+					float x = rand() % 2 > 0 ? rb.size.x : -rb.size.x;
+					float y = rand() % 2 > 0 ? rb.size.y : -rb.size.y;
+					float z = rand() % 2 > 0 ? rb.size.z : -rb.size.z;
+
+					Vec3 chosenPoint = Vec3(x, y, z);
+
+					applyForceOnBody(i, rb.center + chosenPoint, inputWorld / (1.0f * rb.mass));
+				}
 				
-				Vec3 chosenPoint = Vec3(x,y,z);
-				
-				applyForceOnBody(i, rb.center+ chosenPoint, inputWorld / (1.0f*rb.mass));
 			}
 		}
 		
