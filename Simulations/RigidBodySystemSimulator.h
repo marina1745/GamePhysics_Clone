@@ -70,7 +70,7 @@ private:
 	void calcInertia(RigidBody& rb);
 
 	float m_timeFactor;
-	float m_c=0.8f;
+	float m_c=0.5f;
 	bool m_checkForCollisions = false;
 
 

@@ -323,7 +323,7 @@ void RigidBodySystemSimulator::calculateImpulse(RigidBody& a, RigidBody& b, Vec3
 	
 		a.linVel += J * normal / a.mass;
 		b.linVel -= J * normal / b.mass;
-		a.angularMomentum -= cross(x_a, J * normal);
-		b.angularMomentum += cross(x_b, J * normal);
+		a.angularMomentum += cross(x_a, J * normal);
+		b.angularMomentum -= cross(x_b, J * normal);
 	}
 }
