@@ -126,10 +126,10 @@ void RigidBodySystemSimulator::notifyCaseChanged(int testCase) {
 void RigidBodySystemSimulator::performDemo4()
 {
 
-	addRigidBody(Vec3(-0.5, 0.5, 0), Vec3(0.5, 0.5, 0.5), 1);
-	addRigidBody(Vec3(0.5, 0.5, 0), Vec3(0.5, 0.5, 0.5), 1);
-	addRigidBody(Vec3(0.5, -0.5, 0), Vec3(0.5, 0.5, 0.5), 1);
-	addRigidBody(Vec3(-0.5, -0.5, 0), Vec3(0.5, 0.5, 0.5), 1);
+	addRigidBody(Vec3(-0.5, 0.5, 0), Vec3(0.3, 0.3, 0.3), 1);
+	addRigidBody(Vec3(0.5, 0.5, 0), Vec3(0.3, 0.3, 0.3), 1);
+	addRigidBody(Vec3(0.5, -0.5, 0), Vec3(0.3, 0.3, 0.3), 1);
+	addRigidBody(Vec3(-0.5, -0.5, 0), Vec3(0.3, 0.3, 0.3), 1);
 
 	//walls
 	//behind
@@ -217,7 +217,7 @@ void RigidBodySystemSimulator::externalForcesCalculations(float timeElapsed) {
 			Vec3 inputView = Vec3((float)mouseDiff.x, (float)-mouseDiff.y, 0);
 			Vec3 inputWorld = worldViewInv.transformVectorNormal(inputView);
 			// find a proper scale!
-			float inputScale = 0.015f;
+			float inputScale = 0.008f;
 			inputWorld = inputWorld * inputScale;
 
 			for (int i =0; i< boxes.size(); i++)
@@ -415,9 +415,7 @@ void RigidBodySystemSimulator::calculateImpulse(RigidBody& a, RigidBody& b, Vec3
 		}
 		if (!b.isFixed)
 		{
-
 			b.linVel -= J * normal * massBInv;
-
 			b.angularMomentum -= cross(x_b, J * normal);
 		}
 		
