@@ -18,7 +18,10 @@ void RigidBodySystemSimulator::initUI(DrawingUtilitiesClass* DUC) {
 	{
 	case 1:
 		TwAddVarRW(DUC->g_pTweakBar, "Time / Spinning Factor", TW_TYPE_FLOAT, &m_timeFactor, "min=0.5 step=0.1");
+		break;
 	case 2:
+		TwAddVarRW(DUC->g_pTweakBar, "Time / Spinning Factor", TW_TYPE_FLOAT, &m_timeFactor, "min=0.5 step=0.1");
+		TwAddVarRW(DUC->g_pTweakBar, "Collision Cofficient", TW_TYPE_FLOAT, &m_c, "min=0 max=1 step=0.1");
 	case 3:
 		
 	default:
@@ -89,12 +92,26 @@ void RigidBodySystemSimulator::notifyCaseChanged(int testCase) {
 		cout << "Demo 2" << endl;
 		performDemo2();
 		break;
+	case 2:
+		cout << "Demo 3" << endl;
+		performDemo3();
+		break;
 	default: cout << "Error: Invalid Test Case" << endl;
 		break;
 	}
 
 
 	
+}
+void RigidBodySystemSimulator::performDemo3()
+{
+
+
+	addRigidBody(Vec3(-0.1f, -0.2f, 0.1f), Vec3(0.4f, 0.2f, 0.2f), 100.0f);
+	addRigidBody(Vec3(0.0f, 0.8f, 0.0f), Vec3(0.4f, 0.2f, 0.2f), 100.0);
+	setOrientationOf(1, Quat(Vec3(0.0f, 0.0f, 1.0f), (float)(M_PI) * 0.25f));
+	setVelocityOf(1, Vec3(0.0f, -0.1f, 0.05f));
+
 }
 void RigidBodySystemSimulator::performDemo2() {
 	addRigidBody(Vec3(0, 0, 0), Vec3(1, 0.6f, 0.5f), 2);
@@ -110,7 +127,7 @@ void RigidBodySystemSimulator :: performDemo1() {
 	applyForceOnBody(0, Vec3(0.3f, 0.5f, 0.25f), Vec3(1.0f, 1.0f, 0.0f));
 	m_timeFactor = 1;
 	
-
+	simulateTimestep(2.0f);
 	
 	cout << "-----------------Results after performing Demo 1:--------------------- " << endl;
 	cout << "Linear Velocity: " << boxes[0].linVel << endl;
@@ -118,6 +135,8 @@ void RigidBodySystemSimulator :: performDemo1() {
 	cout << "Position of Point (-0.3,-0.5,-0.25): " << boxes[0].linVel + cross(boxes[0].angVel, boxes[0].center+Vec3(-0.3, -0.5, -0.25)) << endl;
 
 
+
+	
 
 }
 
@@ -127,7 +146,7 @@ void RigidBodySystemSimulator::clear() {
 void RigidBodySystemSimulator::externalForcesCalculations(float timeElapsed) {
 	//external Forces == Interaction stuff
 
-	if (m_iTestCase == 1 || m_iTestCase == 3)
+	if (m_iTestCase != 0)
 	{
 		Point2D mouseDiff;
 		mouseDiff.x = m_trackmouse.x - m_oldtrackmouse.x;
@@ -152,7 +171,7 @@ void RigidBodySystemSimulator::externalForcesCalculations(float timeElapsed) {
 				
 				Vec3 chosenPoint = Vec3(x,y,z);
 				
-				applyForceOnBody(i, rb.center+ rb.currentOrientation.getRotMat()*chosenPoint, inputWorld / (1.0f*rb.mass));
+				applyForceOnBody(i, rb.center+ chosenPoint, inputWorld / (1.0f*rb.mass));
 			}
 		}
 		
@@ -161,8 +180,40 @@ void RigidBodySystemSimulator::externalForcesCalculations(float timeElapsed) {
 }
 void RigidBodySystemSimulator::simulateTimestep(float timeStep) {
 	
-	for (RigidBody& rb: boxes)
+	for (int i =0; i< boxes.size();i++)
+
 	{
+		RigidBody& rb = boxes[i];
+
+		//Collisions
+		for (int j =0; j< boxes.size(); j++)
+		{
+			
+			if (i==j)
+				continue;
+			RigidBody& other = boxes[j];
+			// Erstelle Matrizen
+			Mat4 sizeA, transA;
+			sizeA.initScaling(rb.size.x, rb.size.y, rb.size.z);
+			transA.initTranslation(rb.center.x, rb.center.y, rb.center.z);
+
+			Mat4 sizeB, transB;
+			sizeB.initScaling(other.size.x, other.size.y,other.size.z);
+			transB.initTranslation(other.center.x, other.center.y, other.center.z);
+
+			
+			Mat4 o2W_A = sizeA * rb.currentOrientation.getRotMat() * transA;
+			Mat4 o2W_B = sizeB * other.currentOrientation.getRotMat() * transB;
+
+			CollisionInfo info = checkCollisionSAT(o2W_A, o2W_B);
+
+			if (info.isValid)
+			{
+				
+				calculateImpulse(rb, other, info.normalWorld, info.collisionPointWorld);
+			}
+		}
+
 		rb.center += timeStep * rb.linVel;
 		rb.linVel += timeStep * rb.currentForce / rb.mass;
 		Quat oldRot = rb.currentOrientation.unit();
@@ -173,7 +224,7 @@ void RigidBodySystemSimulator::simulateTimestep(float timeStep) {
 		Mat4 newRotMat = newRot.unit().getRotMat();
 		newRotMat.transpose();
 		rb.currentOrientation= Quat(newRotMat);
-		rb.angularMomentum+= timeStep * rb.torque *m_timeFactor;
+		rb.angularMomentum += timeStep * rb.torque*m_timeFactor;
 
 	
 		Mat4 rotT = rb.currentOrientation.getRotMat();
@@ -219,9 +270,10 @@ Vec3 RigidBodySystemSimulator::getAngularVelocityOfRigidBody(int i) {
 void RigidBodySystemSimulator::applyForceOnBody(int i, Vec3 loc, Vec3 force) {
 	 RigidBody &rb=boxes[i];	
 	
-
+	
 	rb.torque += cross(loc - rb.center, force);
 	rb.currentForce+= force;
+	
 
 }
 void RigidBodySystemSimulator::addRigidBody(Vec3 position, Vec3 size, int mass) {
@@ -236,4 +288,43 @@ void RigidBodySystemSimulator::setOrientationOf(int i, Quat orientation)
 void RigidBodySystemSimulator::setVelocityOf(int i, Vec3 velocity)
 {
 	boxes[i].linVel = velocity;
+}
+
+void RigidBodySystemSimulator::calculateImpulse(RigidBody& a, RigidBody& b, Vec3 normal, Vec3 collisionPoint)
+{
+	
+	
+	Vec3 x_a = collisionPoint - a.center;
+	Vec3 v_a = a.linVel + cross(a.angVel, x_a);
+
+	
+	Vec3 x_b = collisionPoint- b.center;
+	Vec3 v_b = b.linVel + cross(b.angVel, x_b);
+
+	Vec3 r_vel = v_a - v_b;
+
+
+	if (dot(r_vel, normal) <= 0)
+	{
+		
+		Mat4 rotA= a.currentOrientation.getRotMat();
+		rotA.transpose();
+		Mat4 inertiaA = rotA * a.inertia.inverse() * a.currentOrientation.getRotMat();
+		
+		Mat4 rotB = b.currentOrientation.getRotMat();
+		rotB.transpose();
+		Mat4 inertiaB = rotB * b.inertia.inverse() * b.currentOrientation.getRotMat();
+		
+
+		Vec3 angA = cross(inertiaA.transformVectorNormal(cross(x_a, normal)), x_a);
+		Vec3 angB = cross(inertiaB.transformVectorNormal(cross(x_b, normal)), x_b);
+		Vec3 numerator = -1.0f*((1.0f + m_c) * r_vel * normal);
+		Vec3 denominator = (1.0f / a.mass) + (1.0f / b.mass) + ((angA + angB) * normal);
+		Vec3 J = numerator / denominator;
+	
+		a.linVel += J * normal / a.mass;
+		b.linVel -= J * normal / b.mass;
+		a.angularMomentum -= cross(x_a, J * normal);
+		b.angularMomentum += cross(x_b, J * normal);
+	}
 }

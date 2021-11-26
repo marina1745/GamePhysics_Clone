@@ -1,6 +1,7 @@
 #ifndef RIGIDBODYSYSTEMSIMULATOR_h
 #define RIGIDBODYSYSTEMSIMULATOR_h
 #include "Simulator.h"
+#include "collisionDetect.h"
 //add your header for your rigid body system, for e.g.,
 //#include "rigidBodySystem.h" 
 
@@ -62,11 +63,14 @@ private:
 	void clear();
 	void performDemo1();
 	void performDemo2();
+	void performDemo3();
 	std::vector<RigidBody> boxes;
+	void calculateImpulse(RigidBody& a, RigidBody& n, Vec3 normal, Vec3 collisionPoint);
 
 	void calcInertia(RigidBody& rb);
 
 	float m_timeFactor;
+	float m_c=0.8f;
 
 
 	// Attributes
