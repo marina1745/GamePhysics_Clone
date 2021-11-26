@@ -217,7 +217,7 @@ void RigidBodySystemSimulator::externalForcesCalculations(float timeElapsed) {
 			Vec3 inputView = Vec3((float)mouseDiff.x, (float)-mouseDiff.y, 0);
 			Vec3 inputWorld = worldViewInv.transformVectorNormal(inputView);
 			// find a proper scale!
-			float inputScale = 0.001f;
+			float inputScale = 0.015f;
 			inputWorld = inputWorld * inputScale;
 
 			for (int i =0; i< boxes.size(); i++)
@@ -230,7 +230,7 @@ void RigidBodySystemSimulator::externalForcesCalculations(float timeElapsed) {
 					float z = rand() % 2 > 0 ? rb.size.z : -rb.size.z;
 
 					Vec3 chosenPoint = Vec3(x, y, z);
-
+					
 					applyForceOnBody(i, rb.center + chosenPoint, inputWorld / (1.0f * rb.mass));
 				}
 				
@@ -248,7 +248,7 @@ void RigidBodySystemSimulator::simulateTimestep(float timeStep) {
 		RigidBody& rb = boxes[i];
 		
 			//Collisions
-			for (int j = 0; j < boxes.size(); j++)
+			for (int j =0; j < boxes.size(); j++)
 			{
 
 				if (i == j)
@@ -271,7 +271,6 @@ void RigidBodySystemSimulator::simulateTimestep(float timeStep) {
 
 				if (info.isValid)
 				{
-
 					calculateImpulse(rb, other, info.normalWorld, info.collisionPointWorld);
 				}
 			
@@ -353,7 +352,8 @@ void RigidBodySystemSimulator::setVelocityOf(int i, Vec3 velocity)
 void RigidBodySystemSimulator::calculateImpulse(RigidBody& a, RigidBody& b, Vec3 normal, Vec3 collisionPoint)
 {
 	
-	
+	if (a.isFixed && b.isFixed)
+		return;
 	Vec3 x_a = collisionPoint - a.center;
 	Vec3 v_a = a.linVel + cross(a.angVel, x_a);
 
@@ -363,28 +363,68 @@ void RigidBodySystemSimulator::calculateImpulse(RigidBody& a, RigidBody& b, Vec3
 
 	Vec3 r_vel = v_a - v_b;
 
-
 	if (dot(r_vel, normal) <= 0)
 	{
 		
+		Mat4 a_invertInertia, b_invertInertia;
+		float massAInv, massBInv;
+		if (a.isFixed)
+		{
+			a_invertInertia = Mat4(0);
+			massAInv = 0;
+		}
+		else {
+			a_invertInertia = a.inertia.inverse();
+			massAInv = 1.0f / a.mass;
+		}
+			
+		if (b.isFixed) {
+			b_invertInertia = Mat4(0);
+			massBInv = 0;
+		}
+			
+		else {
+			b_invertInertia = b.inertia.inverse();
+			massBInv= 1.0f/b.mass;
+		}
+			
 		Mat4 rotA= a.currentOrientation.getRotMat();
 		rotA.transpose();
-		Mat4 inertiaA = rotA * a.inertia.inverse() * a.currentOrientation.getRotMat();
+		Mat4 inertiaA = rotA * a_invertInertia * a.currentOrientation.getRotMat();
 		
 		Mat4 rotB = b.currentOrientation.getRotMat();
 		rotB.transpose();
-		Mat4 inertiaB = rotB * b.inertia.inverse() * b.currentOrientation.getRotMat();
+		Mat4 inertiaB = rotB * b_invertInertia* b.currentOrientation.getRotMat();
 		
+		cout << " inertia A " << inertiaA << endl;
+		cout << " inertia B " << inertiaB << endl;
+		cout << " x a " << x_a << endl;
+		cout << " x b " << x_b << endl;
 
 		Vec3 angA = cross(inertiaA.transformVectorNormal(cross(x_a, normal)), x_a);
 		Vec3 angB = cross(inertiaB.transformVectorNormal(cross(x_b, normal)), x_b);
+
+		cout << " angA " << angA<< endl;
+		cout << " angB " << angB << endl;
+		
 		Vec3 numerator = -1.0f*((1.0f + m_c) * r_vel * normal);
-		Vec3 denominator = (1.0f / a.mass) + (1.0f / b.mass) + ((angA + angB) * normal);
+		Vec3 denominator = massAInv+ massBInv + ((angA + angB) * normal);
+		cout << "num" << numerator << endl;
+		cout << "denom " << denominator << endl;
 		Vec3 J = numerator / denominator;
-	
-		a.linVel += J * normal / a.mass;
-		b.linVel -= J * normal / b.mass;
-		a.angularMomentum += cross(x_a, J * normal);
-		b.angularMomentum -= cross(x_b, J * normal);
+
+		if (!a.isFixed)
+		{
+			a.linVel += J * normal * massAInv;
+			a.angularMomentum += cross(x_a, J * normal);
+		}
+		if (!b.isFixed)
+		{
+
+			b.linVel -= J * normal * massBInv;
+
+			b.angularMomentum -= cross(x_b, J * normal);
+		}
+		
 	}
 }

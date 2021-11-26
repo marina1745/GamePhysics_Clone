@@ -21,7 +21,7 @@ D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\RigidBodySystemSimulator.cpp(230,1
           [
               Scalar=GamePhysics::Real
           ]
-D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\RigidBodySystemSimulator.cpp(322,21): warning C4267: "return": Konvertierung von "size_t" nach "int", Datenverlust möglich
+D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\RigidBodySystemSimulator.cpp(321,21): warning C4267: "return": Konvertierung von "size_t" nach "int", Datenverlust möglich
 D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\util\quaternion.h(67,44): warning C4244: "Argument": Konvertierung von "const Scalar" in "float", möglicher Datenverlust
           with
           [
