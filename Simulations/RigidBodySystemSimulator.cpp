@@ -45,7 +45,6 @@ void RigidBodySystemSimulator::drawFrame(ID3D11DeviceContext* pd3dImmediateConte
 
 		for (RigidBody& rb : boxes)
 		{
-
 			
 			scale.initScaling(rb.size.x, rb.size.y, rb.size.z);
 			rotation = rb.currentOrientation.getRotMat();
@@ -75,7 +74,6 @@ void RigidBodySystemSimulator::calcInertia(RigidBody& rb)
 	result.value[1][1] = 1.0f / 12.0f * rb.mass * (rb.size.x * rb.size.x + rb.size.z * rb.size.z);
 	result.value[2][2] = 1.0f / 12.0f * rb.mass * (rb.size.y * rb.size.y + rb.size.x * rb.size.x);
 	result.value[3][3] = 1.0f;
-	// Speichere Inverses
 	rb.inertia = result;
 }
 void RigidBodySystemSimulator::notifyCaseChanged(int testCase) {
@@ -154,7 +152,7 @@ void RigidBodySystemSimulator::externalForcesCalculations(float timeElapsed) {
 				
 				Vec3 chosenPoint = Vec3(x,y,z);
 				
-				applyForceOnBody(i, rb.center + chosenPoint, inputWorld / (1.0f*rb.mass));
+				applyForceOnBody(i, rb.center+ rb.currentOrientation.getRotMat()*chosenPoint, inputWorld / (1.0f*rb.mass));
 			}
 		}
 		
