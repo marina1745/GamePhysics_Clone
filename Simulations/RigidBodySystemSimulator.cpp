@@ -12,7 +12,17 @@ const char* RigidBodySystemSimulator::getTestCasesStr()
 	return "Demo 1,Demo 2,Demo 3,Demo 4";
 }
 void RigidBodySystemSimulator::initUI(DrawingUtilitiesClass* DUC) {
-
+	this->DUC = DUC;
+	switch (m_iTestCase)
+	{
+	case 1:
+	case 2:
+	case 3:
+		
+	default:
+		break;
+	}
+	
 }
 void RigidBodySystemSimulator::reset() {
 	m_mouse.x = m_mouse.y = 0;
@@ -21,7 +31,29 @@ void RigidBodySystemSimulator::reset() {
 
 }
 void RigidBodySystemSimulator::drawFrame(ID3D11DeviceContext* pd3dImmediateContext) {
+	switch (m_iTestCase)
+	{
+	case 1:
+	case 2:
+	case 3: {
+		DUC->setUpLighting(Vec3(0, 0, 0), 0.4 * Vec3(1, 1, 1), 2000.0, Vec3(0.5, 0.5, 0.5));
+		Mat4 scale, rotation, translation;
 
+		for (RigidBody& rb : boxes)
+		{
+
+
+			scale.initScaling(rb.size.x, rb.size.y, rb.size.z);
+			rotation.initRotationXYZ(rb.currentOrientation.x, rb.currentOrientation.y, rb.currentOrientation.z);
+			translation.initTranslation(rb.center.x, rb.center.y, rb.center.z);
+			Mat4 objWorld = scale * rotation * translation * DUC->g_camera.GetWorldMatrix();
+			DUC->drawRigidBody(objWorld);
+		}
+		break;
+	}
+	default:
+		break;
+	}
 }
 
 void RigidBodySystemSimulator::calcInertia(RigidBody& rb)
@@ -51,6 +83,10 @@ void RigidBodySystemSimulator::notifyCaseChanged(int testCase) {
 		cout << "Demo 1 " << endl;
 		performDemo1();
 		break;
+	case 1:
+		cout << "Demo 2" << endl;
+		performDemo2();
+		break;
 	default: cout << "Error: Invalid Test Case" << endl;
 		break;
 	}
@@ -61,6 +97,11 @@ void RigidBodySystemSimulator::notifyCaseChanged(int testCase) {
 		rb.currentForce = Vec3(0.0f);
 		rb.torque = Vec3(0.0f);
 	}
+}
+void RigidBodySystemSimulator::performDemo2() {
+	addRigidBody(Vec3(0, 0, 0), Vec3(1, 0.6f, 0.5f), 2);
+	setOrientationOf(0, Quat(Vec3(0.0f, 0.0f, 1.0f), (float)(M_PI) * 0.5f));
+	applyForceOnBody(0, Vec3(0.3f, 0.5f, 0.25f), Vec3(1.0f, 1.0f, 0.0f));
 }
 void RigidBodySystemSimulator :: performDemo1() {
 	
@@ -73,7 +114,9 @@ void RigidBodySystemSimulator :: performDemo1() {
 	cout << "-----------------Results after performing Demo 1:--------------------- " << endl;
 	cout << "Linear Velocity: " << boxes[0].linVel << endl;
 	cout << "Angular Velocity: " << boxes[0].angVel << endl;
-	cout << "Position of Point (0.3,0.5,0.25): " << boxes[0].linVel + cross(boxes[0].angVel, Vec3(0.3, 0.5, 0.25)) << endl;
+	cout << "Position of Point (-0.3,-0.5,-0.25): " << boxes[0].linVel + cross(boxes[0].angVel, boxes[0].center+Vec3(-0.3, -0.5, -0.25)) << endl;
+
+
 
 }
 

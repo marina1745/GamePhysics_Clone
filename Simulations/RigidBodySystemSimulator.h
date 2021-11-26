@@ -61,6 +61,7 @@ private:
 	//my own stuff
 	void clear();
 	void performDemo1();
+	void performDemo2();
 	std::vector<RigidBody> boxes;
 
 	void calcInertia(RigidBody& rb);
