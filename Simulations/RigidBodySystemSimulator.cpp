@@ -20,10 +20,9 @@ void RigidBodySystemSimulator::initUI(DrawingUtilitiesClass* DUC) {
 		TwAddVarRW(DUC->g_pTweakBar, "Time / Spinning Factor", TW_TYPE_FLOAT, &m_timeFactor, "min=0.5 step=0.1");
 		break;
 	case 2:
-		TwAddVarRW(DUC->g_pTweakBar, "Time / Spinning Factor", TW_TYPE_FLOAT, &m_timeFactor, "min=0.5 step=0.1");
-		TwAddVarRW(DUC->g_pTweakBar, "Collision Cofficient", TW_TYPE_FLOAT, &m_c, "min=0 max=1 step=0.1");
 	case 3:
-		
+		TwAddVarRW(DUC->g_pTweakBar, "Time / Spinning Factor", TW_TYPE_FLOAT, &m_timeFactor, "min=0.5 step=0.1");
+		TwAddVarRW(DUC->g_pTweakBar, "Collision Cofficient", TW_TYPE_FLOAT, &m_c, "min=0 max=1 step=0.1");	
 	default:
 		break;
 	}
@@ -90,6 +89,7 @@ void RigidBodySystemSimulator::notifyCaseChanged(int testCase) {
 		break;
 	case 1:
 		cout << "Demo 2" << endl;
+
 		performDemo2();
 		break;
 	case 2:
@@ -111,6 +111,7 @@ void RigidBodySystemSimulator::performDemo3()
 	addRigidBody(Vec3(0.0f, 0.8f, 0.0f), Vec3(0.4f, 0.2f, 0.2f), 100.0);
 	setOrientationOf(1, Quat(Vec3(0.0f, 0.0f, 1.0f), (float)(M_PI) * 0.25f));
 	setVelocityOf(1, Vec3(0.0f, -0.1f, 0.05f));
+	m_checkForCollisions = true;
 
 }
 void RigidBodySystemSimulator::performDemo2() {
@@ -118,10 +119,10 @@ void RigidBodySystemSimulator::performDemo2() {
 	setOrientationOf(0, Quat(Vec3(0.0f, 0.0f, 1.0f), (float)(M_PI) * 0.5f));
 	applyForceOnBody(0, Vec3(0.3f, 0.5f, 0.25f), Vec3(1.0f, 1.0f, 0.0f));
 	
-	
+	m_checkForCollisions = false;
 }
 void RigidBodySystemSimulator :: performDemo1() {
-	
+	m_checkForCollisions = false;
 	addRigidBody( Vec3(0,0,0),Vec3(1, 0.6f, 0.5f),2 );
 	setOrientationOf(0, Quat(Vec3(0.0f, 0.0f, 1.0f), (float)(M_PI) * 0.5f));
 	applyForceOnBody(0, Vec3(0.3f, 0.5f, 0.25f), Vec3(1.0f, 1.0f, 0.0f));
@@ -184,34 +185,35 @@ void RigidBodySystemSimulator::simulateTimestep(float timeStep) {
 
 	{
 		RigidBody& rb = boxes[i];
-
-		//Collisions
-		for (int j =0; j< boxes.size(); j++)
-		{
-			
-			if (i==j)
-				continue;
-			RigidBody& other = boxes[j];
-			// Erstelle Matrizen
-			Mat4 sizeA, transA;
-			sizeA.initScaling(rb.size.x, rb.size.y, rb.size.z);
-			transA.initTranslation(rb.center.x, rb.center.y, rb.center.z);
-
-			Mat4 sizeB, transB;
-			sizeB.initScaling(other.size.x, other.size.y,other.size.z);
-			transB.initTranslation(other.center.x, other.center.y, other.center.z);
-
-			
-			Mat4 o2W_A = sizeA * rb.currentOrientation.getRotMat() * transA;
-			Mat4 o2W_B = sizeB * other.currentOrientation.getRotMat() * transB;
-
-			CollisionInfo info = checkCollisionSAT(o2W_A, o2W_B);
-
-			if (info.isValid)
+		
+			//Collisions
+			for (int j = 0; j < boxes.size(); j++)
 			{
-				
-				calculateImpulse(rb, other, info.normalWorld, info.collisionPointWorld);
-			}
+
+				if (i == j)
+					continue;
+				RigidBody& other = boxes[j];
+				// Erstelle Matrizen
+				Mat4 sizeA, transA;
+				sizeA.initScaling(rb.size.x, rb.size.y, rb.size.z);
+				transA.initTranslation(rb.center.x, rb.center.y, rb.center.z);
+
+				Mat4 sizeB, transB;
+				sizeB.initScaling(other.size.x, other.size.y, other.size.z);
+				transB.initTranslation(other.center.x, other.center.y, other.center.z);
+
+
+				Mat4 o2W_A = sizeA * rb.currentOrientation.getRotMat() * transA;
+				Mat4 o2W_B = sizeB * other.currentOrientation.getRotMat() * transB;
+
+				CollisionInfo info = checkCollisionSAT(o2W_A, o2W_B);
+
+				if (info.isValid)
+				{
+
+					calculateImpulse(rb, other, info.normalWorld, info.collisionPointWorld);
+				}
+			
 		}
 
 		rb.center += timeStep * rb.linVel;
@@ -270,11 +272,8 @@ Vec3 RigidBodySystemSimulator::getAngularVelocityOfRigidBody(int i) {
 void RigidBodySystemSimulator::applyForceOnBody(int i, Vec3 loc, Vec3 force) {
 	 RigidBody &rb=boxes[i];	
 	
-	
 	rb.torque += cross(loc - rb.center, force);
 	rb.currentForce+= force;
-	
-
 }
 void RigidBodySystemSimulator::addRigidBody(Vec3 position, Vec3 size, int mass) {
 	boxes.push_back(RigidBody{ position,size,mass });

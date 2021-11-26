@@ -71,6 +71,7 @@ private:
 
 	float m_timeFactor;
 	float m_c=0.8f;
+	bool m_checkForCollisions = false;
 
 
 	// Attributes
