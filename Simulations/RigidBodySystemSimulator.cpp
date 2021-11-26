@@ -396,21 +396,16 @@ void RigidBodySystemSimulator::calculateImpulse(RigidBody& a, RigidBody& b, Vec3
 		rotB.transpose();
 		Mat4 inertiaB = rotB * b_invertInertia* b.currentOrientation.getRotMat();
 		
-		cout << " inertia A " << inertiaA << endl;
-		cout << " inertia B " << inertiaB << endl;
-		cout << " x a " << x_a << endl;
-		cout << " x b " << x_b << endl;
+		
 
 		Vec3 angA = cross(inertiaA.transformVectorNormal(cross(x_a, normal)), x_a);
 		Vec3 angB = cross(inertiaB.transformVectorNormal(cross(x_b, normal)), x_b);
 
-		cout << " angA " << angA<< endl;
-		cout << " angB " << angB << endl;
+		
 		
 		Vec3 numerator = -1.0f*((1.0f + m_c) * r_vel * normal);
 		Vec3 denominator = massAInv+ massBInv + ((angA + angB) * normal);
-		cout << "num" << numerator << endl;
-		cout << "denom " << denominator << endl;
+		
 		Vec3 J = numerator / denominator;
 
 		if (!a.isFixed)
