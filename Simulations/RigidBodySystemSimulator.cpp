@@ -133,25 +133,25 @@ void RigidBodySystemSimulator::performDemo4()
 
 	//walls
 	//behind
-	addRigidBody(Vec3(0, 0, -1), Vec3( 2, 0.001f, 2), 1);
+	addRigidBody(Vec3(0, 0, -1), Vec3( 2, 0.01f, 2), 1);
 	boxes[boxes.size() - 1].isFixed = true;
 	boxes[boxes.size() - 1].isVisible = false;
 	//front
-	addRigidBody(Vec3(0, 0,1), Vec3(2, 0.001f, 2), 1);
+	addRigidBody(Vec3(0, 0,1), Vec3(2, 0.01f, 2), 1);
 	boxes[boxes.size() - 1].isFixed = true;
 	
 	//bottom
-	addRigidBody(Vec3(0, -1, 0), Vec3(0.001f, 2, 2), 1);
+	addRigidBody(Vec3(0, -1, 0), Vec3(0.01f, 2, 2), 1);
 	boxes[boxes.size() - 1].isFixed = true;
 	//top
-	addRigidBody(Vec3(0, 1,0), Vec3(0.001f, 2, 2), 1);
+	addRigidBody(Vec3(0, 1,0), Vec3(0.01f, 2, 2), 1);
 	boxes[boxes.size() - 1].isFixed = true;
 
 	//left
-	addRigidBody(Vec3(-1,0 , 0), Vec3( 2, 2, 0.001f), 1);
+	addRigidBody(Vec3(-1,0 , 0), Vec3( 2, 2, 0.01f), 1);
 	boxes[boxes.size() - 1].isFixed = true;
 	//right
-	addRigidBody(Vec3(1,0, 0), Vec3( 2, 2, 0.001f), 1);
+	addRigidBody(Vec3(1,0, 0), Vec3( 2, 2, 0.01f), 1);
 	boxes[boxes.size() - 1].isFixed = true;
 
 
