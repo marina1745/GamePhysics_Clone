@@ -9,10 +9,18 @@ class Grid {
 public:
 	// Construtors
 	Grid();
+	Grid(int height, int width);
+	bool isBorderCell(int index);
+	float getTemperatureAt(int index);
+	int getSizeOfGrid();
+	int getWidth();
+	int getHeight();
 
 
 private:
 	// Attributes
+	int height, width;
+	vector<float> temps;
 };
 
 
@@ -46,6 +54,10 @@ private:
 	Point2D m_trackmouse;
 	Point2D m_oldtrackmouse;
 	Grid *T; //save results of every time step
+	float m_SphereSize=0.05, m_drawStepSize = 0.048;
+	Vec3 m_startPosition;
+	void DiffusionSimulator::performDemo1();
+	void initDrawingVariables();
 };
 
 #endif

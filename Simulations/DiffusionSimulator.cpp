@@ -2,7 +2,48 @@
 #include "pcgsolver.h"
 using namespace std;
 
-Grid::Grid() {
+Grid::Grid(){
+	Grid(16, 16);
+}
+Grid::Grid(int height, int width):temps(height*width,0.0f)
+{
+	std::cout << "setting height & width " << height;
+	this->height = height;
+	std::cout << "height " << this->height << endl;
+	this->width = width;
+
+	std::cout << "temps size " << temps.size() << endl;
+}
+
+bool Grid::isBorderCell(int index)
+{
+	if (index < width)
+		return true;
+	if (index >= width * (height - 1))
+		return true;
+	if (index % width == 0 || index % width == width - 1)
+		return true;
+	return false;
+}
+
+float Grid::getTemperatureAt(int index)
+{
+	return this->temps[index];
+}
+
+int Grid::getSizeOfGrid()
+{
+	return temps.size();
+}
+
+int Grid::getWidth()
+{
+	return this->width;
+}
+
+int Grid::getHeight()
+{
+	return this->height;
 }
 
 
@@ -44,6 +85,7 @@ void DiffusionSimulator::notifyCaseChanged(int testCase)
 	{
 	case 0:
 		cout << "Explicit solver!\n";
+		performDemo1();
 		break;
 	case 1:
 		cout << "Implicit solver!\n";
@@ -53,12 +95,24 @@ void DiffusionSimulator::notifyCaseChanged(int testCase)
 		break;
 	}
 }
+void DiffusionSimulator::performDemo1()
+{
+	
+	T = new Grid(16, 16);
+	initDrawingVariables();
+}
+void DiffusionSimulator::initDrawingVariables()
+{
+	m_startPosition = Vec3(-((float)T->getWidth()) / 2 * m_drawStepSize, ((float)T->getHeight()) / 2 * m_drawStepSize, 0.0f);
+
+}
 
 Grid* DiffusionSimulator::diffuseTemperatureExplicit() {//add your own parameters
-	Grid* newT = new Grid();
+	
+	//Grid* newT = new Grid();
 	// to be implemented
 	//make sure that the temperature in boundary cells stays zero
-	return newT;
+	return T;
 }
 
 void setupB(std::vector<Real>& b) {//add your own parameters
@@ -124,7 +178,7 @@ void DiffusionSimulator::simulateTimestep(float timeStep)
 	switch (m_iTestCase)
 	{
 	case 0:
-		T = diffuseTemperatureExplicit();
+		//T = diffuseTemperatureExplicit();
 		break;
 	case 1:
 		diffuseTemperatureImplicit();
@@ -134,8 +188,22 @@ void DiffusionSimulator::simulateTimestep(float timeStep)
 
 void DiffusionSimulator::drawObjects()
 {
-	// to be implemented
-	//visualization
+	Vec3 curPos = m_startPosition;
+	
+	for (int i = 0; i < T->getSizeOfGrid(); i++)
+	{
+		Vec3 color = T->getTemperatureAt(i) * Vec3(0.995, 0.995, 0.995) + Vec3(0.005, 0.005, 0.005);
+		DUC->setUpLighting(Vec3(),  Vec3(0.9,0.9,0.9), 20,  color);
+		DUC->drawSphere(curPos, Vec3(m_SphereSize, m_SphereSize, m_SphereSize));
+		if (i % T->getWidth() == T->getWidth() - 1)
+		{
+			curPos.x = m_startPosition.x;
+			curPos.y -= m_drawStepSize;
+		}
+		else
+			curPos.x += m_drawStepSize;
+		
+	}
 }
 
 
