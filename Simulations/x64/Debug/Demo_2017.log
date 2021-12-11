@@ -1,10 +1,10 @@
 ﻿  DiffusionSimulator.cpp
 D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\util\vectorbase.h(11,1): warning C4005: "NOMINMAX": Makro-Neudefinition
 D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.cpp : message : Siehe vorherige Definition von "NOMINMAX"
-D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.h(57,20): warning C4305: "Initialisierung": Verkürzung von "double" in "float"
-D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.h(57,42): warning C4305: "Initialisierung": Verkürzung von "double" in "float"
-D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.cpp(36,21): warning C4267: "return": Konvertierung von "size_t" nach "int", Datenverlust möglich
-D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.cpp(161,52): warning C4244: "Argument": Konvertierung von "Real" in "int", möglicher Datenverlust
+D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.h(60,20): warning C4305: "Initialisierung": Verkürzung von "double" in "float"
+D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.h(60,42): warning C4305: "Initialisierung": Verkürzung von "double" in "float"
+D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.cpp(39,21): warning C4267: "return": Konvertierung von "size_t" nach "int", Datenverlust möglich
+D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.cpp(189,52): warning C4244: "Argument": Konvertierung von "Real" in "int", möglicher Datenverlust
 D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\util\vectorbase.h(204,36): warning C4244: "Argument": Konvertierung von "const Scalar" in "float", möglicher Datenverlust
           with
           [
@@ -43,7 +43,7 @@ D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\pcgsolver.h(693): message : Siehe 
           [
               T=Real
           ]
-D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.cpp(160): message : Siehe Verweis auf die gerade kompilierte Klasse Vorlage-Instanziierung "SparsePCGSolver<Real>".
+D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.cpp(188): message : Siehe Verweis auf die gerade kompilierte Klasse Vorlage-Instanziierung "SparsePCGSolver<Real>".
 D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\util\matrixbase.h(777,79): warning C4244: "Argument": Konvertierung von "Scalar" in "float", möglicher Datenverlust
           with
           [
@@ -138,7 +138,7 @@ D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\pcgsolver.h(641): message : beim K
           [
               T=Real
           ]
-D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.cpp(167): message : Siehe Verweis auf die gerade kompilierte Instanziierung "bool SparsePCGSolver<Real>::solve(const SparseMatrix<double> &,const std::vector<double,std::allocator<double>> &,std::vector<double,std::allocator<double>> &,T &,int &,int)" der Funktions-Vorlage.
+D:\Uni\Sem5\GamePhysics\Exercise1\Simulations\DiffusionSimulator.cpp(195): message : Siehe Verweis auf die gerade kompilierte Instanziierung "bool SparsePCGSolver<Real>::solve(const SparseMatrix<double> &,const std::vector<double,std::allocator<double>> &,std::vector<double,std::allocator<double>> &,T &,int &,int)" der Funktions-Vorlage.
           with
           [
               T=Real

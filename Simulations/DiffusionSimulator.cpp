@@ -7,12 +7,12 @@ Grid::Grid(){
 }
 Grid::Grid(int height, int width):temps(height*width,0.0f)
 {
-	std::cout << "setting height & width " << height;
+	//std::cout << "setting height & width " << height;
 	this->height = height;
-	std::cout << "height " << this->height << endl;
+	//std::cout << "height " << this->height << endl;
 	this->width = width;
 
-	std::cout << "temps size " << temps.size() << endl;
+	//std::cout << "temps size " << temps.size() << endl;
 }
 
 bool Grid::isBorderCell(int index)
@@ -30,7 +30,10 @@ float Grid::getTemperatureAt(int index)
 {
 	return this->temps[index];
 }
-
+void Grid::setTemperatureAt(int index, float value)
+{
+	this->temps[index] = value;
+}
 int Grid::getSizeOfGrid()
 {
 	return temps.size();
@@ -45,6 +48,18 @@ int Grid::getHeight()
 {
 	return this->height;
 }
+void Grid::fillWithRandomValues(std::mt19937 eng)
+{
+	for (int i = 0; i < temps.size(); i++)
+	{
+		if (!isBorderCell(i))
+		{
+			
+			std::uniform_real_distribution<float> randTemp(-1.0f, 1.0f);
+			temps[i] = randTemp(eng);
+		}
+	}
+}
 
 
 DiffusionSimulator::DiffusionSimulator()
@@ -53,6 +68,8 @@ DiffusionSimulator::DiffusionSimulator()
 	m_vfMovableObjectPos = Vec3();
 	m_vfMovableObjectFinalPos = Vec3();
 	m_vfRotate = Vec3();
+	m_m = 16;
+	m_n = 16;
 	// to be implemented
 }
 
@@ -70,6 +87,8 @@ void DiffusionSimulator::reset(){
 void DiffusionSimulator::initUI(DrawingUtilitiesClass * DUC)
 {
 	this->DUC = DUC;
+	TwAddVarRW(DUC->g_pTweakBar, "m", TW_TYPE_INT32, &m_m, "min=1");
+	TwAddVarRW(DUC->g_pTweakBar, "n", TW_TYPE_INT32, &m_n, "min=1");
 	// to be implemented
 }
 
@@ -98,8 +117,9 @@ void DiffusionSimulator::notifyCaseChanged(int testCase)
 void DiffusionSimulator::performDemo1()
 {
 	
-	T = new Grid(16, 16);
+	T = new Grid(m_m,m_n);
 	initDrawingVariables();
+	T->fillWithRandomValues(eng);
 }
 void DiffusionSimulator::initDrawingVariables()
 {
@@ -107,11 +127,19 @@ void DiffusionSimulator::initDrawingVariables()
 
 }
 
-Grid* DiffusionSimulator::diffuseTemperatureExplicit() {//add your own parameters
+Grid* DiffusionSimulator::diffuseTemperatureExplicit(float timeStep) {//add your own parameters
 	
-	//Grid* newT = new Grid();
-	// to be implemented
-	//make sure that the temperature in boundary cells stays zero
+	Grid* newT = new Grid(m_m,m_n);
+	for (int i = 0; i < T->getSizeOfGrid(); i++)
+	{
+		if (T->isBorderCell(i))
+			newT->setTemperatureAt(i, 0.0f);
+		else {
+
+		}
+		
+	}
+	
 	return T;
 }
 
@@ -173,12 +201,17 @@ void DiffusionSimulator::diffuseTemperatureImplicit() {//add your own parameters
 
 void DiffusionSimulator::simulateTimestep(float timeStep)
 {
+	if (m_n != T->getWidth() || m_m != T->getHeight())
+	{
+		if (m_iTestCase == 0)
+			performDemo1();
+	}
 	// to be implemented
 	// update current setup for each frame
 	switch (m_iTestCase)
 	{
 	case 0:
-		//T = diffuseTemperatureExplicit();
+		T = diffuseTemperatureExplicit(timeStep);
 		break;
 	case 1:
 		diffuseTemperatureImplicit();
@@ -192,7 +225,11 @@ void DiffusionSimulator::drawObjects()
 	
 	for (int i = 0; i < T->getSizeOfGrid(); i++)
 	{
-		Vec3 color = T->getTemperatureAt(i) * Vec3(0.995, 0.995, 0.995) + Vec3(0.005, 0.005, 0.005);
+		Vec3 color;
+		if(T->getTemperatureAt(i)<0)
+			color = T->getTemperatureAt(i) * Vec3(0,0.995,0.995) + Vec3(0,0.005,0.005);
+		else
+			color = T->getTemperatureAt(i) * Vec3(0.995, 0.995, 0.995) + Vec3(0.005, 0.005, 0.005);
 		DUC->setUpLighting(Vec3(),  Vec3(0.9,0.9,0.9), 20,  color);
 		DUC->drawSphere(curPos, Vec3(m_SphereSize, m_SphereSize, m_SphereSize));
 		if (i % T->getWidth() == T->getWidth() - 1)

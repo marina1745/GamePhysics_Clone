@@ -12,9 +12,12 @@ public:
 	Grid(int height, int width);
 	bool isBorderCell(int index);
 	float getTemperatureAt(int index);
+	void setTemperatureAt(int index, float value);
 	int getSizeOfGrid();
 	int getWidth();
 	int getHeight();
+
+	void fillWithRandomValues(std::mt19937 eng);
 
 
 private:
@@ -42,7 +45,7 @@ public:
 	void onMouse(int x, int y);
 	// Specific Functions
 	void drawObjects();
-	Grid* diffuseTemperatureExplicit();
+	Grid* diffuseTemperatureExplicit(float timeStep);
 	void diffuseTemperatureImplicit();
 
 private:
@@ -58,6 +61,8 @@ private:
 	Vec3 m_startPosition;
 	void DiffusionSimulator::performDemo1();
 	void initDrawingVariables();
+	int m_m, m_n;
+	std::mt19937 eng;
 };
 
 #endif
