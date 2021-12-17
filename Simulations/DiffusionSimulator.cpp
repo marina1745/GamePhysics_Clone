@@ -39,6 +39,11 @@ int Grid::getSizeOfGrid()
 	return temps.size();
 }
 
+int Grid::getIndexOf(int x, int y)
+{
+	return x * this->width + y;
+}
+
 int Grid::getWidth()
 {
 	return this->width;
@@ -48,6 +53,8 @@ int Grid::getHeight()
 {
 	return this->height;
 }
+
+
 void Grid::fillWithRandomValues(std::mt19937 eng)
 {
 	for (int i = 0; i < temps.size(); i++)
@@ -70,6 +77,7 @@ DiffusionSimulator::DiffusionSimulator()
 	m_vfRotate = Vec3();
 	m_m = 16;
 	m_n = 16;
+	m_alpha = 0.9f;
 	// to be implemented
 }
 
@@ -89,6 +97,7 @@ void DiffusionSimulator::initUI(DrawingUtilitiesClass * DUC)
 	this->DUC = DUC;
 	TwAddVarRW(DUC->g_pTweakBar, "m", TW_TYPE_INT32, &m_m, "min=1");
 	TwAddVarRW(DUC->g_pTweakBar, "n", TW_TYPE_INT32, &m_n, "min=1");
+	TwAddVarRW(DUC->g_pTweakBar, "alpha", TW_TYPE_FLOAT, &m_alpha, "min=0.1 step=0.1");
 	// to be implemented
 }
 
@@ -97,6 +106,7 @@ void DiffusionSimulator::notifyCaseChanged(int testCase)
 	m_iTestCase = testCase;
 	m_vfMovableObjectPos = Vec3(0, 0, 0);
 	m_vfRotate = Vec3(0, 0, 0);
+	
 	//
 	//to be implemented
 	//
@@ -130,17 +140,25 @@ void DiffusionSimulator::initDrawingVariables()
 Grid* DiffusionSimulator::diffuseTemperatureExplicit(float timeStep) {//add your own parameters
 	
 	Grid* newT = new Grid(m_m,m_n);
-	for (int i = 0; i < T->getSizeOfGrid(); i++)
+	for (int i = 0; i < T->getHeight(); i++)
 	{
-		if (T->isBorderCell(i))
-			newT->setTemperatureAt(i, 0.0f);
-		else {
+		for (int j = 0; j < T->getWidth(); j++) {
+			int index = newT->getIndexOf(i, j);
 
+			if (T->isBorderCell(index))
+				newT->setTemperatureAt(index, 0.0f);
+			else {
+				newT->setTemperatureAt(index,  m_alpha * timeStep * (T->getTemperatureAt(T->getIndexOf(i+1,j)) 
+					+ T->getTemperatureAt(T->getIndexOf(i-1,j)) + T->getTemperatureAt(T->getIndexOf(i,j+1)) 
+					+ T->getTemperatureAt(T->getIndexOf(i,j-1)) - 4 * (T->getTemperatureAt(T->getIndexOf(i, j)))) 
+						+ T->getTemperatureAt(T->getIndexOf(i, j)));
+
+			}
 		}
 		
 	}
-	
-	return T;
+	delete T;
+	return newT;
 }
 
 void setupB(std::vector<Real>& b) {//add your own parameters

@@ -14,9 +14,10 @@ public:
 	float getTemperatureAt(int index);
 	void setTemperatureAt(int index, float value);
 	int getSizeOfGrid();
+	int getIndexOf(int x, int y);
 	int getWidth();
 	int getHeight();
-
+	
 	void fillWithRandomValues(std::mt19937 eng);
 
 
@@ -63,6 +64,7 @@ private:
 	void initDrawingVariables();
 	int m_m, m_n;
 	std::mt19937 eng;
+	float m_alpha=0.9f;
 };
 
 #endif
