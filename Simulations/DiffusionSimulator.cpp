@@ -3,17 +3,14 @@
 using namespace std;
 
 Grid::Grid(){
-	Grid(16, 16);
+	Grid(DEFAULT_M,DEFAULT_N);
 }
-Grid::Grid(int height, int width):temps(height*width,0.0f)
+Grid::Grid(int height, int width):temps(height*width,0.0f),height(height),width(width)
 {
-	//std::cout << "setting height & width " << height;
-	this->height = height;
-	//std::cout << "height " << this->height << endl;
-	this->width = width;
 
 	//std::cout << "temps size " << temps.size() << endl;
 }
+
 
 bool Grid::isBorderCell(int index)
 {
@@ -75,10 +72,12 @@ DiffusionSimulator::DiffusionSimulator()
 	m_vfMovableObjectPos = Vec3();
 	m_vfMovableObjectFinalPos = Vec3();
 	m_vfRotate = Vec3();
-	m_m = 16;
-	m_n = 16;
-	m_alpha = 0.9f;
-	// to be implemented
+
+}
+DiffusionSimulator::~DiffusionSimulator()
+{
+	if (T != nullptr)
+		delete T;
 }
 
 const char * DiffusionSimulator::getTestCasesStr(){
@@ -107,9 +106,7 @@ void DiffusionSimulator::notifyCaseChanged(int testCase)
 	m_vfMovableObjectPos = Vec3(0, 0, 0);
 	m_vfRotate = Vec3(0, 0, 0);
 	
-	//
-	//to be implemented
-	//
+
 	switch (m_iTestCase)
 	{
 	case 0:
@@ -127,6 +124,8 @@ void DiffusionSimulator::notifyCaseChanged(int testCase)
 }
 void DiffusionSimulator::initializeStuff()
 {
+	if (T != nullptr)
+		delete T;
 	
 	T = new Grid(m_m,m_n);
 	initDrawingVariables();

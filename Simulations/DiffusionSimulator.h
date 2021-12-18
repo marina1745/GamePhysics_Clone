@@ -3,8 +3,11 @@
 
 #include "Simulator.h"
 #include "vectorbase.h"
+#include <wrl/def.h>
 
 //impement your own grid class for saving grid data
+#define DEFAULT_M 16
+#define DEFAULT_N 16
 class Grid {
 public:
 	// Construtors
@@ -33,7 +36,7 @@ class DiffusionSimulator:public Simulator{
 public:
 	// Construtors
 	DiffusionSimulator();
-
+	~DiffusionSimulator();
 	// Functions
 	const char * getTestCasesStr();
 	void initUI(DrawingUtilitiesClass * DUC);
@@ -57,12 +60,12 @@ private:
 	Point2D m_mouse;
 	Point2D m_trackmouse;
 	Point2D m_oldtrackmouse;
-	Grid *T; //save results of every time step
+	Grid *T=nullptr; //save results of every time step
 	float m_SphereSize=0.05, m_drawStepSize = 0.048;
 	Vec3 m_startPosition;
 	void DiffusionSimulator::initializeStuff();
 	void initDrawingVariables();
-	int m_m, m_n;
+	int m_m=DEFAULT_M, m_n=DEFAULT_N;
 	std::mt19937 eng;
 	float m_alpha=0.9f;
 
