@@ -47,7 +47,7 @@ public:
 	// Specific Functions
 	void drawObjects();
 	Grid* diffuseTemperatureExplicit(float timeStep);
-	void diffuseTemperatureImplicit();
+	void diffuseTemperatureImplicit(float timeStep);
 
 private:
 	// Attributes
@@ -60,11 +60,12 @@ private:
 	Grid *T; //save results of every time step
 	float m_SphereSize=0.05, m_drawStepSize = 0.048;
 	Vec3 m_startPosition;
-	void DiffusionSimulator::performDemo1();
+	void DiffusionSimulator::initializeStuff();
 	void initDrawingVariables();
 	int m_m, m_n;
 	std::mt19937 eng;
 	float m_alpha=0.9f;
+
 };
 
 #endif

@@ -114,17 +114,18 @@ void DiffusionSimulator::notifyCaseChanged(int testCase)
 	{
 	case 0:
 		cout << "Explicit solver!\n";
-		performDemo1();
+		initializeStuff();
 		break;
 	case 1:
 		cout << "Implicit solver!\n";
+		initializeStuff();
 		break;
 	default:
 		cout << "Empty Test!\n";
 		break;
 	}
 }
-void DiffusionSimulator::performDemo1()
+void DiffusionSimulator::initializeStuff()
 {
 	
 	T = new Grid(m_m,m_n);
@@ -161,41 +162,52 @@ Grid* DiffusionSimulator::diffuseTemperatureExplicit(float timeStep) {//add your
 	return newT;
 }
 
-void setupB(std::vector<Real>& b) {//add your own parameters
-	// to be implemented
-	//set vector B[sizeX*sizeY]
-	for (int i = 0; i < 25; i++) {
-		b.at(i) = 0;
+void setupB(std::vector<Real>& b, Grid* T) {
+	
+	for (int i = 0; i < T->getSizeOfGrid(); i++) {
+		b.at(i) = T->getTemperatureAt(i);
 	}
 }
 
-void fillT() {//add your own parameters
-	// to be implemented
-	//fill T with solved vector x
-	//make sure that the temperature in boundary cells stays zero
+void fillT(std::vector<Real>& b, Grid* T) {
+	for (int i = 0; i < T->getSizeOfGrid(); i++)
+		T->setTemperatureAt(i, b.at(i));
 }
 
-void setupA(SparseMatrix<Real>& A, double factor) {//add your own parameters
+void setupA(SparseMatrix<Real>& A,  Grid* T,double factor) {//add your own parameters
 	// to be implemented
 	//setup Matrix A[sizeX*sizeY*sizeZ, sizeX*sizeY*sizeZ]
 	// set with:  A.set_element( index1, index2 , value );
 	// if needed, read with: A(index1, index2);
 	// avoid zero rows in A -> set the diagonal value for boundary cells to 1.0
-	for (int i = 0; i < 25; i++) {
-			A.set_element(i, i, 1); // set diagonal
+	
+
+	for (int i = 0; i < T->getHeight(); i++) {
+		for (int j = 0; j < T->getWidth(); j++) {
+			int index = T->getIndexOf(i,j);
+			if (T->isBorderCell(T->getIndexOf(i,j))) 
+				A.set_element(index, index, 1);
+			else {
+				A.set_element(index, index, 1 + factor* 4);
+				A.set_element(index, index - 1, -factor);
+				A.set_element(index, index + 1, -factor);
+				A.set_element(index, index - T->getWidth(), -factor);
+				A.set_element(index, index+T->getWidth(), -factor);
+			}
+		}
 	}
 }
 
 
-void DiffusionSimulator::diffuseTemperatureImplicit() {//add your own parameters
+void DiffusionSimulator::diffuseTemperatureImplicit(float timeStep) {//add your own parameters
 	// solve A T = b
 	// to be implemented
-	const int N = 25;//N = sizeX*sizeY*sizeZ
+	const int N = T->getSizeOfGrid();
 	SparseMatrix<Real> *A = new SparseMatrix<Real> (N);
 	std::vector<Real> *b = new std::vector<Real>(N);
 
-	setupA(*A, 0.1);
-	setupB(*b);
+	setupA(*A, T, timeStep*m_alpha);
+	setupB(*b,T);
 
 	// perform solve
 	Real pcg_target_residual = 1e-05;
@@ -212,7 +224,10 @@ void DiffusionSimulator::diffuseTemperatureImplicit() {//add your own parameters
 	// preconditioners: 0 off, 1 diagonal, 2 incomplete cholesky
 	solver.solve(*A, *b, x, ret_pcg_residual, ret_pcg_iterations, 0);
 	// x contains the new temperature values
-	fillT();//copy x to T
+	fillT(x,T);//copy x to T
+
+	delete(A);
+	delete(b);
 }
 
 
@@ -220,10 +235,7 @@ void DiffusionSimulator::diffuseTemperatureImplicit() {//add your own parameters
 void DiffusionSimulator::simulateTimestep(float timeStep)
 {
 	if (m_n != T->getWidth() || m_m != T->getHeight())
-	{
-		if (m_iTestCase == 0)
-			performDemo1();
-	}
+		initializeStuff();
 	// to be implemented
 	// update current setup for each frame
 	switch (m_iTestCase)
@@ -232,7 +244,7 @@ void DiffusionSimulator::simulateTimestep(float timeStep)
 		T = diffuseTemperatureExplicit(timeStep);
 		break;
 	case 1:
-		diffuseTemperatureImplicit();
+		diffuseTemperatureImplicit(timeStep);
 		break;
 	}
 }
